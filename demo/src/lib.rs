@@ -1,8 +1,11 @@
 // Demo application for webglue
 // Uses the main webglue crate and adds sample geometry renderers
 
-// Re-export the main library
-pub use webglue::{gl, math};
+// Create a gl module alias for ergonomic usage (crate::gl::*)
+pub use webglue as gl;
+
+// Re-export math module
+pub use webglue::math;
 
 // Demo-specific modules
 pub mod geometry;

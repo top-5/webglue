@@ -3,6 +3,7 @@
 mod cube;
 mod textured_cube;
 mod sphere;
+mod textured_sphere;
 mod cone;
 mod test_suite;
 
@@ -15,6 +16,7 @@ mod matrix_cube_sample;
 pub use cube::CubeRenderer;
 pub use textured_cube::TexturedCubeRenderer;
 pub use sphere::SphereRenderer;
+pub use textured_sphere::TexturedSphereRenderer;
 pub use cone::ConeRenderer;
 pub use test_suite::TestSuite;
 

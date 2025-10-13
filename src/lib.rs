@@ -15,27 +15,32 @@
 //! ## Usage
 //!
 //! ```rust,no_run
-//! use webglue::gl;
-//!
+//! // When used as a drop-in replacement for gl crate:
+//! // In Cargo.toml: gl = { package = "webglue", path = "..." }
+//! 
 //! unsafe {
-//!     // Initialize (WASM only, call once)
+//!     // Initialize (call once, WASM only)
 //!     #[cfg(target_arch = "wasm32")]
-//!     gl::init_with_context(glow_context);
+//!     gl::init_with_webgl2_context(webgl2_context);
 //!
 //!     // Use standard GL calls
 //!     let mut vbo = 0;
 //!     gl::GenBuffers(1, &mut vbo);
 //!     gl::BindBuffer(gl::ARRAY_BUFFER, vbo);
-//!     // ... etc
+//!     gl::BufferData(gl::ARRAY_BUFFER, size, data, gl::STATIC_DRAW);
 //! }
 //! ```
 
-pub mod gl;
-pub mod math;
+// Flatten the module structure - everything exported at crate root
+// This allows: gl = { package = "webglue" } to work as drop-in replacement
 
-// This crate is intended to build only for WebAssembly (wasm32)
-// Prevent accidental native builds early with a clear message
-#[cfg(not(target_arch = "wasm32"))]
-compile_error!(
-	"webglue only supports the wasm32 target. Build with --target wasm32-unknown-unknown or use wasm-pack."
-);
+mod wrapper;
+pub mod types;
+pub mod constants;
+
+// Re-export all GL functions, types, and constants at root level
+pub use wrapper::*;
+pub use types::*;
+pub use constants::*;
+
+pub mod math;
