@@ -783,12 +783,11 @@ where
 pub unsafe fn Uniform3fv(location: GLint, count: GLsizei, value: *const GLfloat) {
     with_state!(state, {
         if location < 0 || value.is_null() { return; }
-        let uniform_loc = state.uniforms.get((location - 1) as usize).copied();
-        if let Some(loc) = uniform_loc {
-            let data = std::slice::from_raw_parts(value, (count * 3) as usize);
+        if let Some(_loc) = state.uniforms.get((location - 1) as usize) {
+            let _data = std::slice::from_raw_parts(value, (count * 3) as usize);
             // glow doesn't have a direct uniform3fv, would need to loop and call uniform_3_f32
             // For now, stub - gltf-viewer doesn't actually use this
-            let _ = (loc, data); // Silence unused warning
+            // Implementation would be: for each vec3, call context.uniform_3_f32(loc, ...)
         }
     });
 }
@@ -797,11 +796,10 @@ pub unsafe fn Uniform3fv(location: GLint, count: GLsizei, value: *const GLfloat)
 pub unsafe fn Uniform4fv(location: GLint, count: GLsizei, value: *const GLfloat) {
     with_state!(state, {
         if location < 0 || value.is_null() { return; }
-        let uniform_loc = state.uniforms.get((location - 1) as usize).copied();
-        if let Some(loc) = uniform_loc {
-            let data = std::slice::from_raw_parts(value, (count * 4) as usize);
+        if let Some(_loc) = state.uniforms.get((location - 1) as usize) {
+            let _data = std::slice::from_raw_parts(value, (count * 4) as usize);
             // glow doesn't have a direct uniform4fv, would need to loop
-            let _ = (loc, data); // Silence unused warning
+            // Implementation would be: for each vec4, call context.uniform_4_f32(loc, ...)
         }
     });
 }

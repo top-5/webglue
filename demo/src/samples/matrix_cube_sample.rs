@@ -38,6 +38,10 @@ impl MatrixCubeSample {
 }
 
 impl BaseFigure for MatrixCubeSample {
+    fn name(&self) -> &str {
+        "Matrix Cube (3D MVP)"
+    }
+
     fn init(&mut self) {
         unsafe {
             // Cube vertices (position + color)

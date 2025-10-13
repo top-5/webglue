@@ -2,12 +2,19 @@
 
 use wasm_bindgen::prelude::*;
 use web_sys::{HtmlCanvasElement, WebGl2RenderingContext};
+use std::cell::RefCell;
+use std::rc::Rc;
 
 use crate::geometry::BaseFigure;
 use crate::samples::{
     TexturedCubeRenderer, CubeRenderer, SphereRenderer, TexturedSphereRenderer, ConeRenderer, TestSuite,
-    Uniform4fSample, BlendFuncSample, BufferSubDataSample, MatrixCubeSample,
+    Uniform4fSample, BlendFuncSample, BufferSubDataSample, MatrixCubeSample, GltfBoxSample, GltfHeadSample,
 };
+
+// Global test suite reference
+thread_local! {
+    static TEST_SUITE: RefCell<Option<Rc<RefCell<TestSuite>>>> = RefCell::new(None);
+}
 
 // Entry point for WASM module
 #[wasm_bindgen(start)]
@@ -45,6 +52,10 @@ pub fn start_renderer(canvas: HtmlCanvasElement) -> Result<(), JsValue> {
     // Create test suite with 10 second intervals
     let mut suite = TestSuite::new(10.0);
     
+    // GLTF samples - loads models from URLs (showcasing async loading capability)
+    suite.add_sample(Box::new(GltfBoxSample::new()));
+    suite.add_sample(Box::new(GltfHeadSample::new()));
+    
     // Original geometry samples
     suite.add_sample(Box::new(TexturedCubeRenderer::new()));
     suite.add_sample(Box::new(CubeRenderer::new()));
@@ -60,16 +71,22 @@ pub fn start_renderer(canvas: HtmlCanvasElement) -> Result<(), JsValue> {
     
     suite.init();
 
+    // Store in global for access from JS
+    let suite_rc = Rc::new(RefCell::new(suite));
+    TEST_SUITE.with(|ts| {
+        *ts.borrow_mut() = Some(suite_rc.clone());
+    });
+
     // Start animation loop
-    start_animation_loop(suite);
+    start_animation_loop(suite_rc);
 
     web_sys::console::log_1(&"Test suite started - rotating through samples every 10 seconds".into());
     Ok(())
 }
 
 // Animation loop using requestAnimationFrame
-fn start_animation_loop(mut renderer: TestSuite) {
-    let f = std::rc::Rc::new(std::cell::RefCell::new(None));
+fn start_animation_loop(renderer: Rc<RefCell<TestSuite>>) {
+    let f = Rc::new(RefCell::new(None));
     let g = f.clone();
 
     let mut last_time = 0.0;
@@ -84,13 +101,13 @@ fn start_animation_loop(mut renderer: TestSuite) {
         last_time = time;
 
         // Update
-        renderer.update(delta);
+        renderer.borrow_mut().update(delta);
 
         // Render
         unsafe {
             crate::gl::Clear(crate::gl::COLOR_BUFFER_BIT | crate::gl::DEPTH_BUFFER_BIT);
         }
-        renderer.render();
+        renderer.borrow().render();
 
         // Schedule next frame
         request_animation_frame(f.borrow().as_ref().unwrap());
@@ -115,4 +132,15 @@ pub fn get_stats() -> JsValue {
     });
 
     JsValue::from_str(&stats.to_string())
+}
+
+/// Get the current sample name
+#[wasm_bindgen]
+pub fn get_current_sample_name() -> String {
+    TEST_SUITE.with(|ts| {
+        ts.borrow()
+            .as_ref()
+            .map(|suite| suite.borrow().current_sample_name().to_string())
+            .unwrap_or_else(|| "No sample".to_string())
+    })
 }

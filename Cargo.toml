@@ -21,14 +21,30 @@ slab = "0.4"
 # WASM-specific dependencies
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
 js-sys = "0.3"
 web-sys = { version = "0.3", features = [
     "console",
     "WebGl2RenderingContext",
     "HtmlCanvasElement",
+    "HtmlImageElement",
+    "CanvasRenderingContext2d",
+    "ImageData",
     "Window",
     "Document",
+    "Request",
+    "RequestInit",
+    "RequestMode",
+    "Response",
+    "Event",
 ] }
+
+# Optional GLTF loading support
+gltf = { version = "1.4", optional = true, features = ["KHR_lights_punctual", "extras", "names"] }
+
+[features]
+default = []
+gltf = ["dep:gltf"]
 
 [profile.release]
 opt-level = 3

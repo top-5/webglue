@@ -122,6 +122,10 @@ impl SphereRenderer {
 }
 
 impl BaseFigure for SphereRenderer {
+    fn name(&self) -> &str {
+        "Sphere"
+    }
+
     fn init(&mut self) {
         if self.initialized {
             return;

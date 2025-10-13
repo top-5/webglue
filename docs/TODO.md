@@ -1,0 +1,36 @@
+Grand scheme of things:
+
+- ✅ Fix demo showing wrong Geometry instead of Sample name
+  - Added name() method to BaseFigure trait
+  - Exposed get_current_sample_name() via WASM
+  - HTML now updates dynamically every 500ms
+- ✅ Decide between easy-gltf and gltf
+  - Using `gltf` crate with import_slice() - works perfectly with URL loading
+  - Supports both .gltf (JSON) and .glb (binary) formats
+  - GLTF sample is now first in rotation
+  - Added KHR_lights_punctual extension support
+- ✅ Eliminate code duplication with BaseGltfModel
+  - Created webglue::gltf_loader module (low-level utilities)
+  - Created webglue::gltf_model module (BaseGltfModel base class)
+  - Refactored GltfBoxSample: 200 lines → 35 lines (82% reduction)
+  - Refactored GltfHeadSample: 200 lines → 90 lines (55% reduction)
+  - Both samples now inherit from BaseGltfModel - zero duplication
+- ✅ GLTF samples with custom transformations
+  - Box: Dual-axis rotation (90°/sec Y, 63°/sec X) - 4 second cycle
+  - Head: Vertical orientation (+90° X), spinning (90°/sec Y) - 4 second cycle
+  - Both rendering perfectly in browser
+- ✅ Add packaging metadata
+  - webglue: Full Cargo.toml metadata (description, license, keywords, categories)
+  - webglue-demo: Added packaging metadata
+  - Ready for crates.io publishing
+- ✅ GitHub release tags
+  - ✅ Tagged webglue v0.1.0
+  - ❌ gl-rs not modified (no tag needed)
+  - ❌ gltf-viewer-webgl is external project (not ours to tag)
+- ✅ GitHub Actions CI/CD (minimal, source-only)
+  - ✅ Created .github/workflows/build.yml
+  - Build verification for library and WASM demo
+  - No deployment/publishing automation (manual only)
+- 🔮 FUTURE: Showcase in Automatey
+  - Need to integrate webglue as rendering backend
+  - Demo terminal emulator with WebGL acceleration

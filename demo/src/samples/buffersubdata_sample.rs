@@ -48,6 +48,10 @@ impl BufferSubDataSample {
 }
 
 impl BaseFigure for BufferSubDataSample {
+    fn name(&self) -> &str {
+        "BufferSubData Test"
+    }
+
     fn init(&mut self) {
         unsafe {
             // Generate initial wave

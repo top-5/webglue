@@ -12,6 +12,8 @@ mod uniform4f_sample;
 mod blendfunc_sample;
 mod buffersubdata_sample;
 mod matrix_cube_sample;
+mod gltf_box_sample;
+mod gltf_head_sample;
 
 pub use cube::CubeRenderer;
 pub use textured_cube::TexturedCubeRenderer;
@@ -25,3 +27,5 @@ pub use uniform4f_sample::Uniform4fSample;
 pub use blendfunc_sample::BlendFuncSample;
 pub use buffersubdata_sample::BufferSubDataSample;
 pub use matrix_cube_sample::MatrixCubeSample;
+pub use gltf_box_sample::GltfBoxSample;
+pub use gltf_head_sample::GltfHeadSample;
