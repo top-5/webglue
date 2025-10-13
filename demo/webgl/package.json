@@ -1,0 +1,20 @@
+{
+  "name": "webgl-renderer-dev",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "wasm:build": "wasm-pack build --target web --dev --out-dir pkg --out-name webgl_renderer",
+    "wasm:watch": "chokidar \"src/**/*\" -c \"npm run wasm:build\"",
+    "dev": "concurrently -n wasm,vite -c yellow,cyan \"npm:wasm:watch\" \"vite --open /www/\"",
+    "preview": "vite preview --open /www/",
+    "build": "npm run wasm:build"
+  },
+  "devDependencies": {
+    "@types/node": "^24.7.2",
+    "chokidar-cli": "^3.0.0",
+    "concurrently": "^9.0.0",
+    "typescript": "^5.6.3",
+    "vite": "^7.1.9"
+  }
+}

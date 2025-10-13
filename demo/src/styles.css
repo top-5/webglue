@@ -1,0 +1,1010 @@
+/* =================================================================
+   GLOBAL RESET & BASE STYLES
+   ================================================================= */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  background: transparent; /* Ensure HTML is also transparent for layered windows */
+  font-size: 16px; /* Base font size for em calculations */
+  overflow: hidden; /* Prevent scrollbars on both html and body */
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  background: transparent;
+  /* NO padding-top - we'll position tab bar with margin instead */
+}
+
+/* =================================================================
+   TAB BAR - Now in index.html base layer
+   ================================================================= */
+
+/* Tab bar container - positioned with top margin to leave space for menu overlay */
+.tab-bar-container {
+  position: relative; /* Changed from fixed - flows in document */
+  margin-top: 2.5em; /* ~40px space from top (menu is 30px, add 10px gap) */
+  height: 2.1875em; /* 35px at 16px base = 2.1875em */
+  background: transparent;
+  z-index: 5; /* Below menu (10) but above GL placeholder (0) */
+  pointer-events: auto;
+}
+
+/* Tab bar - FULLY TRANSPARENT */
+.tab-bar {
+  height: 100%;
+  background: transparent;
+  display: flex;
+  align-items: stretch;
+  border-bottom: none;
+  box-shadow: none;
+  pointer-events: auto;
+}
+
+.tab {
+  padding: 0.5em 1em;
+  cursor: pointer;
+  background: transparent;
+  color: #969696;
+  border-right: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  transition: background 0.15s;
+  font-size: 0.8125em; /* 13px at 16px base */
+}
+
+.tab:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.tab.active {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  border-bottom: 2px solid #007acc;
+}
+
+.tab-close {
+  opacity: 0;
+  font-size: 1.2em;
+  font-weight: bold;
+  transition: opacity 0.15s;
+}
+
+.tab:hover .tab-close {
+  opacity: 0.7;
+}
+
+.tab-close:hover {
+  opacity: 1 !important;
+  color: #ff6b6b;
+}
+
+.tab-add {
+  padding: 0.5em 1em;
+  cursor: pointer;
+  color: #888;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2em;
+  transition: background 0.15s;
+}
+
+.tab-add:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: #fff;
+}
+
+/* =================================================================
+   INDEX.HTML STYLES - Main Window
+   ================================================================= */
+
+/* GL Placeholder - Configurable rendering mode */
+#glPlaceholder {
+  position: fixed;
+  top: calc(2.5em + 2.1875em); /* margin-top (2.5em) + tab height (2.1875em) = ~74px */
+  left: 5px;    /* 5px padding from left */
+  right: 5px;   /* 5px padding from right */
+  bottom: 5px;  /* 5px padding from bottom */
+  background: transparent; /* Transparent so native GL shows through */
+  pointer-events: none;
+  
+  /* Default: OVERLAY mode - GL on top, placeholder has debug border */
+  z-index: 0;
+  border: 2px dashed #0f0;
+}
+
+/* UNDERLAY mode - GL on bottom, HTML is transparent "hole" */
+#glPlaceholder.underlay-mode {
+  z-index: 10; /* HTML on top, but this element is transparent hole */
+  border: none; /* No debug border in underlay mode */
+  background: transparent; /* Ensure complete transparency */
+  opacity: 1; /* Fully transparent to show GL underneath */
+  pointer-events: none; /* Let clicks pass through to GL */
+}
+
+/* Ensure all parent elements are transparent in underlay mode */
+body.underlay-mode {
+  background: transparent !important;
+}
+
+html.underlay-mode {
+  background: transparent !important;
+}
+
+/* In underlay mode, keep tab bar visible but make everything else transparent */
+body.underlay-mode .tab-bar-container {
+  background: rgba(30, 30, 30, 0.85) !important; /* Visible tab bar */
+}
+
+body.underlay-mode .tab {
+  background: rgba(50, 50, 50, 0.85) !important;
+  color: #e0e0e0 !important;
+}
+
+body.underlay-mode .tab:hover {
+  background: rgba(70, 70, 70, 0.9) !important;
+}
+
+body.underlay-mode .tab.active {
+  background: rgba(0, 122, 204, 0.9) !important;
+  color: #fff !important;
+}
+
+/* CRITICAL: In underlay mode, glPlaceholder should be COMPLETELY INVISIBLE */
+body.underlay-mode #glPlaceholder {
+  background: transparent !important;
+  opacity: 1 !important;
+  /* This creates the "hole" - nothing drawn here, GL shows through from underneath */
+}
+
+/* GL Placeholder Info Text */
+#glPlaceholderInfo {
+  color: #0f0;
+  font-family: monospace;
+  font-size: 14px;
+  text-align: center;
+  background: rgba(0, 0, 0, 0.7);
+  padding: 10px;
+  border-radius: 4px;
+  pointer-events: none;
+  position: absolute;
+  top: 10px;
+  left: 10px;
+}
+
+/* Hide info text in underlay mode */
+.underlay-mode #glPlaceholderInfo {
+  display: none;
+}
+
+#glPlaceholderSize {
+  display: block;
+  margin-top: 5px;
+}
+
+/* GL Test Frame - Inner border with label to test underlay mode */
+.gl-test-frame {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  right: 5px;
+  bottom: 5px;
+  border: 2px solid #0f0; /* Green border */
+  pointer-events: none;
+  z-index: 1; /* Render on top of GL content */
+}
+
+.gl-test-label {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  color: #0f0; /* Green text */
+  font-family: monospace;
+  font-size: 12px;
+  font-weight: bold;
+  background: rgba(0, 0, 0, 0.7); /* Semi-transparent black background */
+  padding: 4px 8px;
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+/* Hide test frame in underlay mode - only show in overlay mode */
+.underlay-mode .gl-test-frame {
+  display: none;
+}
+
+/* =================================================================
+   overlay.HTML STYLES - VSCode-style Menu Bar Window
+   ================================================================= */
+
+.body_overlay {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  background: transparent !important; /* Fully transparent - GL cube shows through the entire 25% window */
+  overflow: visible; /* Allow dropdowns to extend beyond menu bar */
+  height: 100%; /* Fill the entire window height */
+  min-height: 280px; /* Tall enough for menu + dropdown menus */
+  color: white;
+  /* CRITICAL: pointer-events none on body, only menu items receive clicks */
+  pointer-events: none !important;
+  /* DEBUG: Add red border to visualize menu bounds */
+  outline: 2px solid rgba(255, 0, 0, 0.5);
+  outline-offset: -2px;
+}
+
+/* DEBUG: Label for menu webview */
+.body_overlay::before {
+  content: "MENU WEBVIEW";
+  position: fixed;
+  top: 5px;
+  right: 5px;
+  color: rgba(255, 100, 100, 0.9);
+  font-family: monospace;
+  font-size: 10px;
+  background: rgba(0, 0, 0, 0.8);
+  padding: 2px 4px;
+  z-index: 99999;
+  pointer-events: none;
+}
+
+/* VSCode-style menu bar - FULLY TRANSPARENT */
+.overlay {
+  height: 30px;
+  background: transparent; /* FULLY transparent - GL cube shows through */
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  color: #cccccc;
+  font-size: 13px;
+  user-select: none;
+  box-shadow: none; /* No shadow for full transparency */
+  pointer-events: auto; /* CRITICAL: Menu bar receives clicks */
+}
+
+.overlay-item {
+  padding: 4px 8px;
+  cursor: pointer;
+  position: relative;
+  pointer-events: auto; /* Ensure menu items receive clicks */
+}
+
+.overlay-item:hover {
+  background: #3e3e42;
+}
+
+.menu-dropdown {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  background: rgba(37, 37, 38, 0.95); /* Semi-transparent for visibility */
+  border: 1px solid #454545;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  min-width: 200px;
+  z-index: 10001;
+  pointer-events: auto; /* Dropdown receives clicks */
+}
+
+.overlay-item.active .menu-dropdown {
+  display: block;
+}
+
+.menu-dropdown-item {
+  padding: 6px 20px;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: auto; /* Menu items receive clicks */
+}
+
+.menu-dropdown-item:hover {
+  background: #094771;
+}
+
+.menu-dropdown-separator {
+  height: 1px;
+  background: #454545;
+  margin: 4px 0;
+}
+
+.menu-shortcut {
+  color: #888;
+  margin-left: 20px;
+  font-size: 12px;
+}
+
+/* =================================================================
+   CUSTOM CONTEXT MENU STYLES
+   ================================================================= */
+
+.context-menu {
+  display: none;
+  position: fixed;
+  background: #252526;
+  border: 1px solid #454545;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  padding: 4px 0;
+  min-width: 200px;
+  z-index: 10000;
+  font-size: 13px;
+  pointer-events: auto !important; /* Ensure context menu is clickable */
+}
+
+.context-menu-item {
+  padding: 6px 20px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #cccccc;
+  pointer-events: auto !important;
+}
+
+.context-menu-item:hover {
+  background: #094771;
+  color: white;
+}
+
+.context-menu-separator {
+  height: 1px;
+  background: #454545;
+  margin: 4px 0;
+}
+
+/* =================================================================
+   LEFT-PANEL.HTML STYLES - Left Panel Window
+   ================================================================= */
+
+.body_left_panel {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: rgba(20, 20, 30, 0.95);
+  color: white;
+  height: 100vh;
+  overflow: hidden;
+  border-right: 2px solid rgba(64, 128, 255, 0.8);
+  position: relative;
+}
+
+.body_left_panel .close-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 20px;
+  height: 20px;
+  background: rgba(40, 40, 50, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 3px;
+  color: white;
+  cursor: pointer;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  z-index: 1000;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  line-height: 1;
+}
+
+.body_left_panel .close-btn:hover {
+  background: rgba(220, 53, 69, 0.9);
+  border-color: rgba(220, 53, 69, 1);
+  transform: scale(1.05);
+  box-shadow: 0 0 8px rgba(220, 53, 69, 0.6);
+}
+
+.body_left_panel .close-btn:active {
+  transform: scale(0.98);
+}
+
+.body_left_panel .panel-content {
+  padding: 20px;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.body_left_panel h2 {
+  font-size: 1.5rem;
+  margin-bottom: 20px;
+  color: #4080FF;
+  text-shadow: 0 0 10px rgba(64, 128, 255, 0.5);
+}
+
+.body_left_panel .menu-item {
+  padding: 12px 16px;
+  margin-bottom: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  border-left: 3px solid transparent;
+}
+
+.body_left_panel .menu-item:hover {
+  background: rgba(64, 128, 255, 0.2);
+  border-left-color: #4080FF;
+  transform: translateX(5px);
+}
+
+.body_left_panel .menu-item.active {
+  background: rgba(64, 128, 255, 0.3);
+  border-left-color: #4080FF;
+}
+
+.body_left_panel .status {
+  position: absolute;
+  bottom: 20px;
+  left: 20px;
+  right: 20px;
+  padding: 10px;
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 5px;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+/* =================================================================
+   RIGHT-PANEL.HTML STYLES - Right Panel Window
+   ================================================================= */
+
+.body_right_panel {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: rgba(30, 20, 20, 0.95);
+  color: white;
+  height: 100vh;
+  overflow: hidden;
+  border-left: 2px solid rgba(255, 80, 80, 0.8);
+  position: relative;
+}
+
+.body_right_panel .close-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 20px;
+  height: 20px;
+  background: rgba(40, 40, 50, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 3px;
+  color: white;
+  cursor: pointer;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  z-index: 1000;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  line-height: 1;
+}
+
+.body_right_panel .close-btn:hover {
+  background: rgba(220, 53, 69, 0.9);
+  border-color: rgba(220, 53, 69, 1);
+  transform: scale(1.05);
+  box-shadow: 0 0 8px rgba(220, 53, 69, 0.6);
+}
+
+.body_right_panel .close-btn:active {
+  transform: scale(0.98);
+}
+
+.body_right_panel .panel-content {
+  padding: 20px;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.body_right_panel h2 {
+  font-size: 1.5rem;
+  margin-bottom: 20px;
+  color: #FF5050;
+  text-shadow: 0 0 10px rgba(255, 80, 80, 0.5);
+}
+
+.body_right_panel .info-card {
+  padding: 15px;
+  margin-bottom: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 8px;
+  border-top: 2px solid rgba(255, 80, 80, 0.5);
+}
+
+.body_right_panel .info-card h3 {
+  font-size: 1rem;
+  margin-bottom: 8px;
+  color: #FF8080;
+}
+
+.body_right_panel .info-card p {
+  font-size: 0.9rem;
+  color: #CCC;
+  line-height: 1.5;
+}
+
+.body_right_panel .status {
+  position: absolute;
+  bottom: 20px;
+  left: 20px;
+  right: 20px;
+  padding: 10px;
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 5px;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+/* =================================================================
+   MODAL.HTML STYLES - Modal Dialog Window
+   ================================================================= */
+
+.modal-content {
+  text-align: center;
+  max-width: 500px;
+}
+
+.modal-content h1 {
+  font-size: 2rem;
+  margin-bottom: 20px;
+  text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+}
+
+.modal-content p {
+  font-size: 1.1rem;
+  margin-bottom: 30px;
+  line-height: 1.6;
+}
+
+.button-group {
+  display: flex;
+  gap: 15px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.modal-content button {
+  padding: 12px 30px;
+  font-size: 1rem;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.modal-content button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+}
+
+.modal-content button:active {
+  transform: translateY(0);
+}
+
+#sendMessage {
+  background: #48bb78;
+  color: white;
+}
+
+#sendMessage:hover {
+  background: #38a169;
+}
+
+#closeBtn {
+  background: #f56565;
+  color: white;
+}
+
+#closeBtn:hover {
+  background: #e53e3e;
+}
+
+#testBtn {
+  background: #ed8936;
+  color: white;
+}
+
+#testBtn:hover {
+  background: #dd6b20;
+}
+
+.modal-content .status {
+  margin-top: 20px;
+  padding: 10px;
+  border-radius: 5px;
+  background: rgba(255,255,255,0.1);
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* =================================================================
+   DRAWER-LEFT.HTML STYLES - Properties Drawer Window
+   ================================================================= */
+
+.body_drawer_left {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: rgba(30, 30, 30, 0.95);
+  backdrop-filter: blur(10px);
+  color: #fff;
+  padding: 20px;
+  height: 100vh;
+  overflow-y: auto;
+}
+
+.body_drawer_left h3 {
+  font-size: 16px;
+  margin-bottom: 15px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #404040;
+}
+
+.body_drawer_left p {
+  font-size: 13px;
+  line-height: 1.6;
+  color: #ccc;
+  margin-bottom: 12px;
+}
+
+.body_drawer_left .property {
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+
+.body_drawer_left .property label {
+  color: #aaa;
+}
+
+.body_drawer_left .property span {
+  color: #4a9eff;
+  font-weight: 600;
+  font-family: 'Courier New', monospace;
+}
+
+.body_drawer_left button {
+  width: 100%;
+  margin-top: 15px;
+  padding: 10px;
+  font-size: 13px;
+  background: #28a745;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.body_drawer_left button:hover {
+  background: #218838;
+}
+
+.body_drawer_left .close-btn {
+  background: #dc3545;
+  margin-top: 10px;
+}
+
+.body_drawer_left .close-btn:hover {
+  background: #c82333;
+}
+
+/* =================================================================
+   DRAWER-RIGHT.HTML STYLES - Info Drawer Window
+   ================================================================= */
+
+.body_drawer_right {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: rgba(30, 30, 30, 0.95);
+  backdrop-filter: blur(10px);
+  color: #fff;
+  padding: 20px;
+  height: 100vh;
+  overflow-y: auto;
+}
+
+.body_drawer_right h3 {
+  font-size: 16px;
+  margin-bottom: 15px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #404040;
+}
+
+.body_drawer_right p {
+  font-size: 13px;
+  line-height: 1.6;
+  color: #ccc;
+  margin-bottom: 12px;
+}
+
+.body_drawer_right button {
+  width: 100%;
+  margin-top: 15px;
+  padding: 10px;
+  font-size: 13px;
+  background: #dc3545;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.body_drawer_right button:hover {
+  background: #c82333;
+}
+
+/* =================================================================
+   LEGACY STYLES (from original commits - kept for compatibility)
+   ================================================================= */
+
+/* Custom Title Bar (for frameless window) */
+.titlebar {
+  height: 30px;
+  background: linear-gradient(180deg, #2d2d2d 0%, #252525 100%);
+  border-bottom: 1px solid #1a1a1a;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 10px;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.titlebar-title {
+  font-size: 12px;
+  color: #aaa;
+  font-weight: 500;
+}
+
+.titlebar-buttons {
+  display: flex;
+  gap: 0;
+}
+
+.titlebar-button {
+  width: 46px;
+  height: 30px;
+  border: none;
+  background: transparent;
+  color: #fff;
+  font-size: 16px;
+  cursor: pointer;
+  transition: background 0.15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.titlebar-button:hover {
+  background: rgba(255,255,255,0.1);
+}
+
+.titlebar-button.close:hover {
+  background: #e81123;
+}
+
+/* Top Menu Bar */
+.top-menu {
+  background: linear-gradient(180deg, #2a2a2a 0%, #1f1f1f 100%);
+  border-bottom: 1px solid #404040;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  height: 40px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  z-index: 1000;
+}
+
+/* Menu Overlay - Ensures menu is above GL */
+.menu-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: auto;
+  z-index: 1000; /* Above GL which has z-index: 0 */
+  pointer-events: auto;
+  background: transparent;
+}
+
+.menu-button {
+  margin-left: 8px;
+  padding: 6px 12px;
+  font-size: 12px;
+  background: #0066cc;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.menu-button:hover {
+  background: #0052a3;
+}
+
+/* Main Content Area - FULLSCREEN */
+.content-area {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  background: transparent; /* Let GL show through */
+}
+
+/* GL Placeholder - FULLSCREEN - Behind everything */
+.gl-placeholder {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: transparent; /* Transparent so native GL shows through */
+  color: #666;
+  font-size: 18px;
+  font-weight: 500;
+  pointer-events: none; /* Let clicks pass through to native GL beneath */
+  z-index: -1; /* Behind all HTML content */
+}
+
+.gl-overlay-text {
+  text-align: center;
+  z-index: 1;
+  background: rgba(0,0,0,0.5);
+  padding: 20px 40px;
+  border-radius: 8px;
+  backdrop-filter: blur(10px);
+}
+
+.gl-placeholder small {
+  margin-top: 10px;
+  font-size: 14px;
+  color: #999;
+}
+
+/* Slide-out Drawers - ON TOP of everything */
+.drawer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 280px;
+  background: rgba(30, 30, 30, 0.95);
+  backdrop-filter: blur(10px);
+  border: 1px solid #404040;
+  box-shadow: 0 0 20px rgba(0,0,0,0.5);
+  padding: 20px;
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 1000; /* ON TOP of GL window */
+  overflow-y: auto;
+  pointer-events: auto; /* MUST receive clicks */
+}
+
+.left-drawer {
+  left: 0;
+  border-right: 1px solid #505050;
+  transform: translateX(-100%); /* Hidden by default */
+  background: rgba(30, 30, 30, 0.98); /* More opaque */
+}
+
+.left-drawer.open {
+  transform: translateX(0);
+}
+
+.right-drawer {
+  right: 0;
+  border-left: 1px solid #505050;
+  transform: translateX(100%); /* Hidden by default */
+  background: rgba(30, 30, 30, 0.98); /* More opaque */
+}
+
+.right-drawer.open {
+  transform: translateX(0);
+}
+
+.drawer h3 {
+  font-size: 16px;
+  color: #fff;
+  margin-bottom: 15px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #404040;
+}
+
+.drawer p {
+  font-size: 13px;
+  line-height: 1.6;
+  color: #ccc;
+  margin-bottom: 12px;
+}
+
+.property {
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+
+.property label {
+  color: #aaa;
+}
+
+.property span {
+  color: #4a9eff;
+  font-weight: 600;
+  font-family: 'Courier New', monospace;
+}
+
+#update-position {
+  width: 100%;
+  margin-top: 15px;
+  padding: 10px;
+  font-size: 13px;
+  background: #28a745;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+#update-position:hover {
+  background: #218838;
+}
+
+/* Bottom Status Bar */
+.status-bar {
+  background: linear-gradient(180deg, #1f1f1f 0%, #161616 100%);
+  border-top: 1px solid #404040;
+  padding: 6px 15px;
+  font-size: 12px;
+  color: #aaa;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  box-shadow: 0 -2px 8px rgba(0,0,0,0.2);
+  z-index: 1000;
+}
+
+#status {
+  flex: 1;
+  font-family: 'Courier New', monospace;
+}
+
+/* =================================================================
+   DARK MODE MEDIA QUERY
+   ================================================================= */
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color: #f6f6f6;
+    background-color: #2f2f2f;
+  }
+
+  a:hover {
+    color: #24c8db;
+  }
+
+  input,
+  button {
+    color: #ffffff;
+    background-color: #0f0f0f98;
+  }
+  
+  button:active {
+    background-color: #0f0f0f69;
+  }
+}

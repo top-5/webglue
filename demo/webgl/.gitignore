@@ -1,0 +1,23 @@
+# Build output
+/pkg/
+
+# node
+node_modules
+
+# Rust
+/target/
+Cargo.lock
+
+# WASM
+*.wasm
+*.js.map
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db

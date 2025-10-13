@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="./src/styles.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tauri + Vite + TS</title>
+</head>
+<body>
+    <!-- Tab Bar - Positioned below menu (moved from overlay.html) -->
+    <div class="tab-bar-container">
+        <div class="tab-bar">
+            <div class="tab active" data-tab="cube" data-shape="cube">
+                <span>Cube</span>
+            </div>
+            <div class="tab" data-tab="cylinder" data-shape="cylinder">
+                <span>Cylinder</span>
+            </div>
+            <div class="tab" data-tab="tetrahedron" data-shape="tetrahedron">
+                <span>Tetrahedron</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Content Area - GL placeholder consumes remaining viewport below tabs -->
+    <div id="glPlaceholder">
+        <!-- Inner frame to test underlay - this should render ON TOP of GL -->
+        <div class="gl-test-frame">
+            <div class="gl-test-label">GL PLACEHOLDER</div>
+        </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
+

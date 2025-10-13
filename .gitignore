@@ -1,0 +1,25 @@
+# Rust
+/target
+Cargo.lock
+**/*.rs.bk
+
+# WASM
+*.wasm
+pkg/
+
+# Demo (Vite/Node)
+demo/node_modules
+demo/dist
+demo/webgl/target
+demo/webgl/pkg
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
