@@ -3,6 +3,7 @@
 
 use crate::utils;
 use crate::wrapper::*;  // Import all GL functions
+#[allow(unused_imports)]
 use crate::types::*;
 use gltf::accessor::{DataType, Dimensions};
 

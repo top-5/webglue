@@ -40,7 +40,9 @@ pub mod constants;
 
 // Re-export all GL functions, types, and constants at root level
 pub use wrapper::*;
+#[allow(unused_imports)]
 pub use types::*;
+#[allow(unused_imports)]
 pub use constants::*;
 
 pub mod math;
