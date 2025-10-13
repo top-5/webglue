@@ -6,6 +6,7 @@ use webglue::gltf_model::BaseGltfModel;
 
 pub struct GltfBoxSample {
     model: BaseGltfModel,
+    start_time: f64,
 }
 
 impl GltfBoxSample {
@@ -14,6 +15,7 @@ impl GltfBoxSample {
         
         Self {
             model: BaseGltfModel::new(),
+            start_time: 0.0,
         }
     }
 }
@@ -25,6 +27,9 @@ impl BaseFigure for GltfBoxSample {
 
     fn init(&mut self) {
         web_sys::console::log_1(&"🔧 Initializing GLTF Box sample".into());
+        
+        // Record start time for animation
+        self.start_time = js_sys::Date::now();
         
         // Start async loading
         let model_ptr = &mut self.model as *mut BaseGltfModel;
@@ -43,15 +48,25 @@ impl BaseFigure for GltfBoxSample {
 
     fn render(&self) {
         unsafe {
-            // Render with custom rotation - faster spin (90 degrees/sec = 4 seconds per rotation)
-            let time = (js_sys::Date::now() / 1000.0) as f32;
-            let spin_speed = 90.0; // degrees per second (4 second rotation)
-            let angle_y = webglue::math::deg_to_rad(time * spin_speed);
-            let angle_x = webglue::math::deg_to_rad(time * spin_speed * 0.7); // slightly slower X
+            // Chaotic triple-axis rotation with prime number speeds for non-repeating pattern
+            let elapsed = ((js_sys::Date::now() - self.start_time) / 1000.0) as f32;
             
-            let rotate_y = webglue::math::rotate_y(angle_y);
+            // Use prime numbers for speeds to create chaotic, non-repeating rotation
+            let speed_x = 137.0; // degrees per second
+            let speed_y = 163.0; // degrees per second  
+            let speed_z = 197.0; // degrees per second
+            
+            let angle_x = webglue::math::deg_to_rad(elapsed * speed_x);
+            let angle_y = webglue::math::deg_to_rad(elapsed * speed_y);
+            let angle_z = webglue::math::deg_to_rad(elapsed * speed_z);
+            
             let rotate_x = webglue::math::rotate_x(angle_x);
-            let model = webglue::math::mat4_multiply(&rotate_y, &rotate_x);
+            let rotate_y = webglue::math::rotate_y(angle_y);
+            let rotate_z = webglue::math::rotate_z(angle_z);
+            
+            // Combine all three rotations
+            let temp = webglue::math::mat4_multiply(&rotate_y, &rotate_x);
+            let model = webglue::math::mat4_multiply(&rotate_z, &temp);
             
             let view = webglue::math::look_at(
                 [0.0, 0.0, 3.0],
