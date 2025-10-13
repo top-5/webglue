@@ -9,6 +9,7 @@ use crate::math;
 pub struct BaseGltfModel {
     buffers: Option<GltfGLBuffers>,
     shader: Option<GltfShaderProgram>,
+    texture_id: Option<u32>,
     loaded: bool,
     model_transform: [f32; 16],  // Custom model matrix
 }
@@ -18,6 +19,7 @@ impl BaseGltfModel {
         Self {
             buffers: None,
             shader: None,
+            texture_id: None,
             loaded: false,
             model_transform: math::identity(),
         }
@@ -29,6 +31,9 @@ impl BaseGltfModel {
         
         // Load mesh data using webglue's GLTF loader
         let mesh = GltfMesh::load_from_url(url).await?;
+        
+        // Store texture if available
+        self.texture_id = mesh.texture_id;
         
         // Create GL buffers from mesh data
         let buffers = unsafe { mesh.create_gl_buffers()? };
@@ -78,7 +83,27 @@ impl BaseGltfModel {
         let buffers = self.buffers.as_ref().unwrap();
         let shader = self.shader.as_ref().unwrap();
 
+        // Enable depth testing for proper 3D rendering
+        Enable(DEPTH_TEST);
+        DepthMask(TRUE);
+        
+        // Enable backface culling for better performance and appearance
+        Enable(CULL_FACE);
+        
+        // Disable blending for opaque rendering
+        Disable(BLEND);
+
         UseProgram(shader.program);
+
+        // Bind texture if available
+        if let Some(tex_id) = self.texture_id {
+            ActiveTexture(TEXTURE0);
+            BindTexture(TEXTURE_2D, tex_id);
+            Uniform1i(shader.texture_location, 0);
+            Uniform1i(shader.has_texture_location, 1);
+        } else {
+            Uniform1i(shader.has_texture_location, 0);
+        }
 
         // Use provided model matrix or internal one
         let model = model_override.unwrap_or(&self.model_transform);
@@ -91,6 +116,9 @@ impl BaseGltfModel {
 
         // Draw the model
         buffers.draw();
+        
+        // Restore OpenGL state for other samples
+        Disable(CULL_FACE);
     }
 
     /// Simple render with automatic rotation around Y axis
