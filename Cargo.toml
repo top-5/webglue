@@ -6,7 +6,7 @@ authors = ["Top-5"]
 license = "Apache-2.0"
 description = "OpenGL ES 3.0 / WebGL2 wrapper for Rust and WebAssembly"
 repository = "https://github.com/top-5/webglue"
-keywords = ["webgl", "opengl", "gl", "glow", "wasm", "graphics"]
+keywords = ["webgl", "wasm", "graphics", "opengl", "gltf"]
 categories = ["rendering", "graphics", "wasm", "api-bindings"]
 readme = "README.md"
 
