@@ -14,6 +14,7 @@ mod buffersubdata_sample;
 mod matrix_cube_sample;
 mod gltf_box_sample;
 mod gltf_head_sample;
+mod gltf_avatar_sample;
 mod gltf_flighthelmet_sample;
 
 pub use cube::CubeRenderer;
@@ -30,4 +31,5 @@ pub use buffersubdata_sample::BufferSubDataSample;
 pub use matrix_cube_sample::MatrixCubeSample;
 pub use gltf_box_sample::GltfBoxSample;
 pub use gltf_head_sample::GltfHeadSample;
+pub use gltf_avatar_sample::GltfAvatarSample;
 pub use gltf_flighthelmet_sample::GltfFlightHelmetSample;

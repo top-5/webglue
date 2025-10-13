@@ -11,7 +11,7 @@ env:
 
 jobs:
   build-lib:
-    name: Build Library
+    name: Build Library (WASM)
     runs-on: ubuntu-latest
     
     steps:
@@ -21,17 +21,18 @@ jobs:
       uses: actions-rust-lang/setup-rust-toolchain@v1
       with:
         toolchain: stable
+        target: wasm32-unknown-unknown
     
-    - name: Build webglue library
-      run: cargo build --release
+    - name: Build webglue library for WASM
+      run: cargo build --release --target wasm32-unknown-unknown
       working-directory: .
     
-    - name: Build with GLTF feature
-      run: cargo build --release --features gltf
+    - name: Build with GLTF feature for WASM
+      run: cargo build --release --target wasm32-unknown-unknown --features gltf
       working-directory: .
     
-    - name: Run tests
-      run: cargo test --release
+    - name: Run tests (host target for unit tests)
+      run: cargo test --release --lib
       working-directory: .
 
   build-demo:

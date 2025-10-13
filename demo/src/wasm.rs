@@ -9,7 +9,7 @@ use crate::geometry::BaseFigure;
 use crate::samples::{
     TexturedCubeRenderer, CubeRenderer, SphereRenderer, TexturedSphereRenderer, ConeRenderer, TestSuite,
     Uniform4fSample, BlendFuncSample, BufferSubDataSample, MatrixCubeSample, GltfBoxSample, GltfHeadSample,
-    GltfFlightHelmetSample,
+    GltfAvatarSample, GltfFlightHelmetSample,
 };
 
 // Global test suite reference
@@ -56,6 +56,7 @@ pub fn start_renderer(canvas: HtmlCanvasElement) -> Result<(), JsValue> {
     // GLTF samples - loads models from URLs (showcasing async loading capability)
     suite.add_sample(Box::new(GltfBoxSample::new()));
     suite.add_sample(Box::new(GltfHeadSample::new()));
+    suite.add_sample(Box::new(GltfAvatarSample::new()));
     suite.add_sample(Box::new(GltfFlightHelmetSample::new()));
     
     // Original geometry samples

@@ -24,9 +24,9 @@ pub async fn load_binary_from_url(url: &str) -> Result<Vec<u8>, String> {
     use wasm_bindgen_futures::JsFuture;
     use web_sys::{Request, RequestInit, RequestMode, Response};
 
-    let mut opts = RequestInit::new();
-    opts.method("GET");
-    opts.mode(RequestMode::Cors);
+    let opts = RequestInit::new();
+    opts.set_method("GET");
+    opts.set_mode(RequestMode::Cors);
 
     let request = Request::new_with_str_and_init(url, &opts)
         .map_err(|e| format!("Failed to create request: {:?}", e))?;
@@ -77,9 +77,9 @@ pub async fn load_text_from_url(url: &str) -> Result<String, String> {
     use wasm_bindgen_futures::JsFuture;
     use web_sys::{Request, RequestInit, RequestMode, Response};
 
-    let mut opts = RequestInit::new();
-    opts.method("GET");
-    opts.mode(RequestMode::Cors);
+    let opts = RequestInit::new();
+    opts.set_method("GET");
+    opts.set_mode(RequestMode::Cors);
 
     let request = Request::new_with_str_and_init(url, &opts)
         .map_err(|e| format!("Failed to create request: {:?}", e))?;
@@ -134,7 +134,7 @@ pub async fn load_image_from_url(url: &str) -> Result<(u32, u32, Vec<u8>), Strin
     
     // Set up promise for image load
     let promise = js_sys::Promise::new(&mut |resolve, reject| {
-        let img_clone = img.clone();
+        let _img_clone = img.clone();
         let onload = Closure::once(Box::new(move || {
             resolve.call0(&JsValue::NULL).unwrap();
         }) as Box<dyn FnOnce()>);
