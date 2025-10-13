@@ -127,3 +127,32 @@ pub const VERSION: GLenum = 0x1F02;
 pub const RENDERER: GLenum = 0x1F01;
 pub const VENDOR: GLenum = 0x1F00;
 pub const SHADING_LANGUAGE_VERSION: GLenum = 0x8B8C;
+
+// Additional error codes (desktop GL, not in WebGL2)
+pub const STACK_OVERFLOW: GLenum = 0x0503;
+pub const STACK_UNDERFLOW: GLenum = 0x0504;
+pub const INVALID_FRAMEBUFFER_OPERATION: GLenum = 0x0506;
+
+// Context information (desktop GL, not fully supported in WebGL)
+pub const CONTEXT_PROFILE_MASK: GLenum = 0x9126;
+pub const CONTEXT_COMPATIBILITY_PROFILE_BIT: GLenum = 0x00000002;
+pub const CONTEXT_CORE_PROFILE_BIT: GLenum = 0x00000001;
+pub const CONTEXT_FLAGS: GLenum = 0x821E;
+pub const CONTEXT_FLAG_DEBUG_BIT: GLenum = 0x00000002;
+pub const CONTEXT_FLAG_FORWARD_COMPATIBLE_BIT: GLenum = 0x00000001;
+
+// Framebuffer objects
+pub const FRAMEBUFFER: GLenum = 0x8D40;
+pub const RENDERBUFFER: GLenum = 0x8D41;
+pub const COLOR_ATTACHMENT0: GLenum = 0x8CE0;
+pub const DEPTH_ATTACHMENT: GLenum = 0x8D00;
+pub const STENCIL_ATTACHMENT: GLenum = 0x8D20;
+pub const DEPTH_STENCIL_ATTACHMENT: GLenum = 0x821A;
+pub const FRAMEBUFFER_COMPLETE: GLenum = 0x8CD5;
+pub const DEPTH24_STENCIL8: GLenum = 0x88F0;
+
+// Additional pixel formats (some desktop-only)
+pub const RED: GLenum = 0x1903;
+pub const RG: GLenum = 0x8227;
+pub const BGR: GLenum = 0x80E0;  // Desktop only
+pub const BGRA: GLenum = 0x80E1; // Desktop only

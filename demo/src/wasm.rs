@@ -5,7 +5,7 @@ use web_sys::{HtmlCanvasElement, WebGl2RenderingContext};
 
 use crate::geometry::BaseFigure;
 use crate::samples::{
-    TexturedCubeRenderer, CubeRenderer, SphereRenderer, ConeRenderer, TestSuite,
+    TexturedCubeRenderer, CubeRenderer, SphereRenderer, TexturedSphereRenderer, ConeRenderer, TestSuite,
     Uniform4fSample, BlendFuncSample, BufferSubDataSample, MatrixCubeSample,
 };
 
@@ -30,7 +30,7 @@ pub fn start_renderer(canvas: HtmlCanvasElement) -> Result<(), JsValue> {
 
     // Initialize webglue with the WebGL2 context
     unsafe {
-        webglue::gl::init_with_webgl2_context(gl_context);
+        webglue::init_with_webgl2_context(gl_context);
     }
 
     // Set viewport
@@ -49,6 +49,7 @@ pub fn start_renderer(canvas: HtmlCanvasElement) -> Result<(), JsValue> {
     suite.add_sample(Box::new(TexturedCubeRenderer::new()));
     suite.add_sample(Box::new(CubeRenderer::new()));
     suite.add_sample(Box::new(SphereRenderer::new()));
+    suite.add_sample(Box::new(TexturedSphereRenderer::new()));  // Earth texture from URL
     suite.add_sample(Box::new(ConeRenderer::new()));
     
     // New GL feature samples

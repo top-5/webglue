@@ -29,6 +29,11 @@ features = [
     "Document",
     "Element",
     "HtmlCanvasElement",
+    "HtmlImageElement",
+    "CanvasRenderingContext2d",
+    "ImageData",
+    "Event",
+    "EventTarget",
     "Window",
     "Performance",
 ]
