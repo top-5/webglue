@@ -18,12 +18,18 @@ crate-type = ["cdylib", "rlib"]
 glow = "0.16"
 slab = "0.4"
 
+# Optional GLTF loading support - texture loading adapted from gltf-viewer-webgl
+# See: https://github.com/top-5/gltf-viewer-webgl (Copyright Top-5, Unlicense)
+gltf = { version = "1.4.1", optional = true, features = ["KHR_lights_punctual", "extras", "names"] }
+image = { version = "0.25.6", optional = true, default-features = false, features = ["png", "jpeg"] }
+base64 = { version = "0.22.1", optional = true }
+
 # WASM-specific dependencies
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-wasm-bindgen = "0.2"
-wasm-bindgen-futures = "0.4"
-js-sys = "0.3"
-web-sys = { version = "0.3", features = [
+wasm-bindgen = "0.2.104"
+wasm-bindgen-futures = "0.4.54"
+js-sys = "0.3.81"
+web-sys = { version = "0.3.81", features = [
     "console",
     "WebGl2RenderingContext",
     "HtmlCanvasElement",
@@ -39,12 +45,9 @@ web-sys = { version = "0.3", features = [
     "Event",
 ] }
 
-# Optional GLTF loading support
-gltf = { version = "1.4", optional = true, features = ["KHR_lights_punctual", "extras", "names"] }
-
 [features]
-default = []
-gltf = ["dep:gltf"]
+default = ["gltf"]
+gltf = ["dep:gltf", "dep:image", "dep:base64"]
 
 [profile.release]
 opt-level = 3

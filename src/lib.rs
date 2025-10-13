@@ -1,8 +1,7 @@
-//! Webglue: OpenGL ES 3.0 / WebGL2 wrapper for Rust and WebAssembly
+//! Webglue: WebGL2 wrapper for Rust and WebAssembly
 //!
-//! This library provides a unified OpenGL-like API that works seamlessly across:
-//! - Native desktop (via `gl` crate)
-//! - WebAssembly/Browser (via `glow` + WebGL2)
+//! This library provides an OpenGL-like API for WebAssembly/Browser environments.
+//! **This crate is WASM-only** and must be compiled with `--target wasm32-unknown-unknown`.
 //!
 //! ## Features
 //!
@@ -10,24 +9,23 @@
 //! - **Handle-based registry** - Translates u32 IDs to glow's opaque handles
 //! - **Instanced rendering** - DrawElementsInstanced for high-performance rendering
 //! - **Matrix math library** - Perspective, lookAt, rotate, translate, scale
-//! - **100% Automatey/Alacritty compatible** - All 51 terminal emulator functions supported
+//! - **Optional GLTF loading** - Load and render GLTF/GLB models
 //!
 //! ## Usage
 //!
-//! ```rust,no_run
-//! // When used as a drop-in replacement for gl crate:
-//! // In Cargo.toml: gl = { package = "webglue", path = "..." }
+//! ```rust,ignore
+//! // This crate requires wasm32 target
+//! use webglue as gl;
 //! 
 //! unsafe {
-//!     // Initialize (call once, WASM only)
-//!     #[cfg(target_arch = "wasm32")]
+//!     // Initialize once with WebGL2 context
 //!     gl::init_with_webgl2_context(webgl2_context);
 //!
 //!     // Use standard GL calls
 //!     let mut vbo = 0;
 //!     gl::GenBuffers(1, &mut vbo);
 //!     gl::BindBuffer(gl::ARRAY_BUFFER, vbo);
-//!     gl::BufferData(gl::ARRAY_BUFFER, size, data, gl::STATIC_DRAW);
+//!     // ... rest of your WebGL code
 //! }
 //! ```
 
@@ -48,8 +46,8 @@ pub use constants::*;
 pub mod math;
 pub mod utils;
 
-#[cfg(feature = "gltf")]
+#[cfg(all(feature = "gltf", target_arch = "wasm32"))]
 pub mod gltf_loader;
 
-#[cfg(feature = "gltf")]
+#[cfg(all(feature = "gltf", target_arch = "wasm32"))]
 pub mod gltf_model;
