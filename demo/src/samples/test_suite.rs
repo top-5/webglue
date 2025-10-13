@@ -28,17 +28,11 @@ impl TestSuite {
         self.samples.push(sample);
     }
 
-    pub fn current_sample_name(&self) -> &'static str {
-        match self.current_index {
-            0 => "Textured Cube",
-            1 => "Colored Cube",
-            2 => "Sphere",
-            3 => "Cone",
-            4 => "Cylinder",
-            5 => "Pyramid",
-            6 => "Torus",
-            _ => "Unknown",
+    pub fn current_sample_name(&self) -> &str {
+        if self.samples.is_empty() {
+            return "No samples";
         }
+        self.samples[self.current_index].name()
     }
 
     pub fn progress(&self) -> f32 {
@@ -47,6 +41,10 @@ impl TestSuite {
 }
 
 impl BaseFigure for TestSuite {
+    fn name(&self) -> &str {
+        "Test Suite"
+    }
+
     fn init(&mut self) {
         if self.initialized {
             return;

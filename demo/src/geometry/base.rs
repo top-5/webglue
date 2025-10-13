@@ -1,6 +1,9 @@
 // Base figure trait for all geometry renderers
 
 pub trait BaseFigure {
+    /// Get the name of this sample for display
+    fn name(&self) -> &str;
+    
     /// Initialize the figure (create buffers, shaders, etc.)
     fn init(&mut self);
     

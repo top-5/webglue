@@ -29,6 +29,10 @@ impl Uniform4fSample {
 }
 
 impl BaseFigure for Uniform4fSample {
+    fn name(&self) -> &str {
+        "Uniform4f Test"
+    }
+
     fn init(&mut self) {
         unsafe {
             // Simple quad vertices (position only)

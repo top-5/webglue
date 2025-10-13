@@ -30,6 +30,10 @@ impl BlendFuncSample {
 }
 
 impl BaseFigure for BlendFuncSample {
+    fn name(&self) -> &str {
+        "Blend Function Test"
+    }
+
     fn init(&mut self) {
         unsafe {
             // Quad vertices (will be reused for multiple particles)

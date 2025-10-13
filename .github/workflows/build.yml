@@ -1,0 +1,62 @@
+name: Build
+
+on:
+  push:
+    branches: [ main, dev ]
+  pull_request:
+    branches: [ main ]
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build-lib:
+    name: Build Library
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Install Rust
+      uses: actions-rust-lang/setup-rust-toolchain@v1
+      with:
+        toolchain: stable
+    
+    - name: Build webglue library
+      run: cargo build --release
+      working-directory: .
+    
+    - name: Build with GLTF feature
+      run: cargo build --release --features gltf
+      working-directory: .
+    
+    - name: Run tests
+      run: cargo test --release
+      working-directory: .
+
+  build-demo:
+    name: Build WASM Demo
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Install Rust
+      uses: actions-rust-lang/setup-rust-toolchain@v1
+      with:
+        toolchain: stable
+        target: wasm32-unknown-unknown
+    
+    - name: Install wasm-pack
+      run: curl https://rustwasm.github.io/wasm-pack/installer/init.sh -sSf | sh
+    
+    - name: Build WASM demo
+      run: wasm-pack build --target web --release --out-dir pkg --out-name webgl_renderer
+      working-directory: ./demo
+    
+    - name: Upload WASM artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: webgl-demo-wasm
+        path: demo/pkg/
+        retention-days: 7

@@ -262,6 +262,10 @@ impl TexturedSphereRenderer {
 }
 
 impl BaseFigure for TexturedSphereRenderer {
+    fn name(&self) -> &str {
+        "Earth (Textured Sphere)"
+    }
+
     fn init(&mut self) {
         if self.initialized {
             return;

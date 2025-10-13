@@ -172,6 +172,10 @@ impl TexturedCubeRenderer {
 }
 
 impl BaseFigure for TexturedCubeRenderer {
+    fn name(&self) -> &str {
+        "Textured Cube"
+    }
+
     fn init(&mut self) {
         if self.initialized {
             return;

@@ -115,6 +115,10 @@ impl CubeRenderer {
 }
 
 impl BaseFigure for CubeRenderer {
+    fn name(&self) -> &str {
+        "Colored Cube"
+    }
+
     fn init(&mut self) {
         if self.initialized {
             return;

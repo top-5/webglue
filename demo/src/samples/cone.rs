@@ -120,6 +120,10 @@ impl ConeRenderer {
 }
 
 impl BaseFigure for ConeRenderer {
+    fn name(&self) -> &str {
+        "Cone"
+    }
+
     fn init(&mut self) {
         if self.initialized {
             return;

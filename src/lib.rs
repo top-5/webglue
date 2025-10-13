@@ -44,3 +44,10 @@ pub use types::*;
 pub use constants::*;
 
 pub mod math;
+pub mod utils;
+
+#[cfg(feature = "gltf")]
+pub mod gltf_loader;
+
+#[cfg(feature = "gltf")]
+pub mod gltf_model;
