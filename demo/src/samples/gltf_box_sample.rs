@@ -35,7 +35,7 @@ impl BaseFigure for GltfBoxSample {
         let model_ptr = &mut self.model as *mut BaseGltfModel;
         wasm_bindgen_futures::spawn_local(async move {
             unsafe {
-                if let Err(e) = (*model_ptr).load_from_url("/data/Box.glb").await {
+                if let Err(e) = (*model_ptr).load_from_url("data/Box.glb").await {
                     web_sys::console::error_1(&format!("❌ Failed to load GLTF: {}", e).into());
                 }
             }

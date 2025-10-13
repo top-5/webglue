@@ -185,7 +185,7 @@ impl TexturedSphereRenderer {
         let texture_id = self.texture;
         
         // Load Earth texture from local assets (served by Vite)
-        let image_url = "/images/earth.jpg";
+        let image_url = "images/earth.jpg";
         
         let texture_loaded = Rc::new(RefCell::new(false));
         let texture_loaded_clone = texture_loaded.clone();
