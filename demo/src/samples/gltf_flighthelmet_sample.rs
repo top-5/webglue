@@ -56,9 +56,9 @@ impl BaseFigure for GltfFlightHelmetSample {
             let spin_angle = webglue::math::deg_to_rad(elapsed * spin_speed);
             let model = webglue::math::rotate_y(spin_angle);
             
-            // Camera further away (6 units) - same as Head
+            // Camera closer (3 units) - FlightHelmet is larger than Head
             let view = webglue::math::look_at(
-                [0.0, 0.0, 6.0],
+                [0.0, 0.0, 3.0],
                 [0.0, 0.0, 0.0],
                 [0.0, 1.0, 0.0],
             );

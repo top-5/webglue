@@ -9,9 +9,11 @@ use gltf::accessor::{DataType, Dimensions};
 /// Loaded GLTF mesh data ready for WebGL rendering
 pub struct GltfMesh {
     pub vertices: Vec<f32>,      // Flattened vertex positions (x,y,z,x,y,z,...)
+    pub texcoords: Vec<f32>,     // Flattened UV coords (u,v,u,v,...)
     pub indices: Vec<u32>,       // Triangle indices
     pub vertex_count: usize,
     pub triangle_count: usize,
+    pub texture_id: Option<u32>, // WebGL texture ID
 }
 
 impl GltfMesh {
@@ -27,7 +29,7 @@ impl GltfMesh {
         // Parse GLTF using gltf::import_slice
         // Note: Only supports .glb (binary GLTF with embedded data)
         // For .gltf with external .bin files, you need a custom loader
-        let (document, buffers, _images) = gltf::import_slice(&gltf_data)
+        let (document, buffers, images) = gltf::import_slice(&gltf_data)
             .map_err(|e| format!("Failed to parse GLTF: {:?}", e))?;
         
         let mesh_count = document.meshes().count();
@@ -40,6 +42,7 @@ impl GltfMesh {
 
         // Combine ALL meshes into a single mesh
         let mut all_vertices = Vec::new();
+        let mut all_texcoords = Vec::new();
         let mut all_indices = Vec::new();
         let mut vertex_offset = 0u32;
 
@@ -88,6 +91,31 @@ impl GltfMesh {
                     all_vertices.push(x);
                     all_vertices.push(y);
                     all_vertices.push(z);
+                }
+
+                // Extract UV coordinates (TEXCOORD_0)
+                if let Some(texcoord_accessor) = primitive.get(&gltf::Semantic::TexCoords(0)) {
+                    if texcoord_accessor.data_type() == DataType::F32 && texcoord_accessor.dimensions() == Dimensions::Vec2 {
+                        let buffer_view = texcoord_accessor.view().unwrap();
+                        let buffer_data = &buffers[buffer_view.buffer().index()];
+                        let start = buffer_view.offset() + texcoord_accessor.offset();
+                        let stride = buffer_view.stride().unwrap_or(8); // 2 floats = 8 bytes
+                        
+                        for i in 0..count {
+                            let offset = start + i * stride;
+                            let uv_slice = &buffer_data[offset..offset + 8];
+                            let u = f32::from_le_bytes([uv_slice[0], uv_slice[1], uv_slice[2], uv_slice[3]]);
+                            let v = f32::from_le_bytes([uv_slice[4], uv_slice[5], uv_slice[6], uv_slice[7]]);
+                            all_texcoords.push(u);
+                            all_texcoords.push(v);
+                        }
+                    }
+                } else {
+                    // No UVs, add default (0,0) for each vertex
+                    for _ in 0..count {
+                        all_texcoords.push(0.0);
+                        all_texcoords.push(0.0);
+                    }
                 }
                 
                 // Extract indices
@@ -152,29 +180,82 @@ impl GltfMesh {
         }
 
         let vertices = all_vertices;
+        let texcoords = all_texcoords;
         let indices = all_indices;
         
         let vertex_count = vertices.len() / 3;
         let triangle_count = indices.len() / 3;
         
+        // Load first texture if available
+        let texture_id = if !images.is_empty() {
+            web_sys::console::log_1(&format!("🖼️  Loading {} textures...", images.len()).into());
+            unsafe { Self::upload_texture(&images[0]) }
+        } else {
+            None
+        };
+        
         web_sys::console::log_1(&format!(
-            "📐 Model has {} vertices, {} triangles",
+            "📐 Model has {} vertices, {} triangles, texture: {}",
             vertex_count,
-            triangle_count
+            triangle_count,
+            if texture_id.is_some() { "✅" } else { "❌" }
         ).into());
 
         Ok(GltfMesh {
             vertices,
+            texcoords,
             indices,
             vertex_count,
             triangle_count,
+            texture_id,
         })
+    }
+
+    /// Upload texture to WebGL
+    unsafe fn upload_texture(img: &gltf::image::Data) -> Option<u32> {
+        let mut texture_id = 0;
+        GenTextures(1, &mut texture_id);
+        BindTexture(TEXTURE_2D, texture_id);
+        
+        let format = match img.format {
+            gltf::image::Format::R8 => RED,
+            gltf::image::Format::R8G8 => RG,
+            gltf::image::Format::R8G8B8 => RGB,
+            gltf::image::Format::R8G8B8A8 => RGBA,
+            _ => return None,
+        };
+        
+        TexImage2D(
+            TEXTURE_2D,
+            0,
+            format as i32,
+            img.width as i32,
+            img.height as i32,
+            0,
+            format,
+            UNSIGNED_BYTE,
+            img.pixels.as_ptr() as *const std::ffi::c_void,
+        );
+        
+        TexParameteri(TEXTURE_2D, TEXTURE_MIN_FILTER, LINEAR as i32);
+        TexParameteri(TEXTURE_2D, TEXTURE_MAG_FILTER, LINEAR as i32);
+        TexParameteri(TEXTURE_2D, TEXTURE_WRAP_S, CLAMP_TO_EDGE as i32);
+        TexParameteri(TEXTURE_2D, TEXTURE_WRAP_T, CLAMP_TO_EDGE as i32);
+        GenerateMipmap(TEXTURE_2D);
+        
+        web_sys::console::log_1(&format!(
+            "✅ Uploaded texture {}x{} (format: {:?})",
+            img.width, img.height, img.format
+        ).into());
+        
+        Some(texture_id)
     }
 
     /// Create WebGL buffers (VAO, VBO, EBO) from mesh data
     pub unsafe fn create_gl_buffers(&self) -> Result<GltfGLBuffers, String> {
         let mut vao = 0;
         let mut vbo = 0;
+        let mut uv_vbo = 0;
         let mut ebo = 0;
 
         // Create and bind VAO
@@ -201,6 +282,29 @@ impl GltfMesh {
             (3 * std::mem::size_of::<f32>()) as i32,
             std::ptr::null(),
         );
+
+        // Create UV VBO and upload texcoord data
+        if !self.texcoords.is_empty() {
+            GenBuffers(1, &mut uv_vbo);
+            BindBuffer(ARRAY_BUFFER, uv_vbo);
+            BufferData(
+                ARRAY_BUFFER,
+                (self.texcoords.len() * std::mem::size_of::<f32>()) as isize,
+                self.texcoords.as_ptr() as *const std::ffi::c_void,
+                STATIC_DRAW,
+            );
+
+            // Texcoord attribute (location 1)
+            EnableVertexAttribArray(1);
+            VertexAttribPointer(
+                1,
+                2,
+                FLOAT,
+                FALSE,
+                (2 * std::mem::size_of::<f32>()) as i32,
+                std::ptr::null(),
+            );
+        }
 
         // Create EBO and upload indices
         GenBuffers(1, &mut ebo);
@@ -264,23 +368,28 @@ impl GltfGLBuffers {
 pub struct GltfShaderProgram {
     pub program: GLuint,
     pub mvp_location: GLint,
+    pub texture_location: GLint,
+    pub has_texture_location: GLint,
 }
 
 impl GltfShaderProgram {
-    /// Create default shader for GLTF models (position-based colors)
+    /// Create default shader for GLTF models (with texture support)
     pub unsafe fn create_default() -> Result<Self, String> {
         let vertex_src = r#"#version 300 es
             precision mediump float;
             
             layout(location = 0) in vec3 a_position;
+            layout(location = 1) in vec2 a_texcoord;
             
             uniform mat4 u_mvp;
             
+            out vec2 v_texcoord;
             out vec3 v_color;
             
             void main() {
                 gl_Position = u_mvp * vec4(a_position, 1.0);
-                // Color based on position (normalized to 0-1 range)
+                v_texcoord = a_texcoord;
+                // Fallback color based on position
                 v_color = a_position * 0.5 + 0.5;
             }
         "#;
@@ -288,11 +397,19 @@ impl GltfShaderProgram {
         let fragment_src = r#"#version 300 es
             precision mediump float;
             
+            in vec2 v_texcoord;
             in vec3 v_color;
             out vec4 FragColor;
             
+            uniform sampler2D u_texture;
+            uniform int u_hasTexture;
+            
             void main() {
-                FragColor = vec4(v_color, 1.0);
+                if (u_hasTexture == 1) {
+                    FragColor = texture(u_texture, v_texcoord);
+                } else {
+                    FragColor = vec4(v_color, 1.0);
+                }
             }
         "#;
 
@@ -340,15 +457,23 @@ impl GltfShaderProgram {
         DeleteShader(vertex_shader);
         DeleteShader(fragment_shader);
 
-        // Get uniform location
+        // Get uniform locations
         let mvp_name = std::ffi::CString::new("u_mvp").unwrap();
         let mvp_location = GetUniformLocation(program, mvp_name.as_ptr());
+        
+        let texture_name = std::ffi::CString::new("u_texture").unwrap();
+        let texture_location = GetUniformLocation(program, texture_name.as_ptr());
+        
+        let has_texture_name = std::ffi::CString::new("u_hasTexture").unwrap();
+        let has_texture_location = GetUniformLocation(program, has_texture_name.as_ptr());
 
         web_sys::console::log_1(&"✅ GLTF shaders compiled and linked".into());
 
         Ok(GltfShaderProgram {
             program,
             mvp_location,
+            texture_location,
+            has_texture_location,
         })
     }
 
