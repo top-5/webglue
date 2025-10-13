@@ -1,3 +1,4 @@
+#!/usr/bin/env pwsh
 # Build script for WASM target (PowerShell)
 
 Write-Host "🦀 Building Rust WebGL renderer for WASM..." -ForegroundColor Cyan

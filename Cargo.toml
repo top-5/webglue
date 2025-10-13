@@ -6,17 +6,14 @@ authors = ["Top-5"]
 license = "Apache-2.0"
 description = "OpenGL ES 3.0 / WebGL2 wrapper for Rust and WebAssembly"
 repository = "https://github.com/top-5/webglue"
-keywords = ["webgl", "opengl", "wasm", "graphics", "gl"]
-categories = ["rendering", "wasm", "graphics", "api-bindings"]
+keywords = ["webgl", "opengl", "gl", "glow", "wasm", "graphics"]
+categories = ["rendering", "graphics", "wasm", "api-bindings"]
 readme = "README.md"
 
 [lib]
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-# Native GL (desktop)
-[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-gl = "0.14"
 
 # WebGL via glow (WASM)
 [target.'cfg(target_arch = "wasm32")'.dependencies]

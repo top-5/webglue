@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "wasm:build": "wasm-pack build --target web --dev --out-dir pkg --out-name webgl_renderer",
-    "wasm:watch": "chokidar \"src/**/*\" -c \"npm run wasm:build\"",
+  "wasm:watch": "chokidar \"src/**/*\" ../src/**/* ../Cargo.toml -c \"npm run wasm:build\"",
     "dev": "concurrently -n wasm,vite -c yellow,cyan \"npm:wasm:watch\" \"vite --open /www/\"",
     "preview": "vite preview --open /www/",
     "build": "npm run wasm:build"

@@ -32,3 +32,10 @@
 
 pub mod gl;
 pub mod math;
+
+// This crate is intended to build only for WebAssembly (wasm32)
+// Prevent accidental native builds early with a clear message
+#[cfg(not(target_arch = "wasm32"))]
+compile_error!(
+	"webglue only supports the wasm32 target. Build with --target wasm32-unknown-unknown or use wasm-pack."
+);

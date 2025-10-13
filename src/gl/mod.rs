@@ -1,8 +1,7 @@
 // GL wrapper module
 // Provides unified GL API for both native and WASM targets
 
-#[cfg(not(target_arch = "wasm32"))]
-pub use gl::*;
+// No native GL export; this crate is wasm-only.
 
 #[cfg(target_arch = "wasm32")]
 mod wrapper;
