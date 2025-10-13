@@ -2,6 +2,8 @@
 
 **WebGL2 wrapper for Rust and WebAssembly**
 
+Demo: [https://top-5.github.io/webglue/](https://top-5.github.io/webglue/)
+
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 [![Rust](https://img.shields.io/badge/rust-1.70%2B-orange.svg)](https://www.rust-lang.org)
 [![WASM](https://img.shields.io/badge/target-wasm32-brightgreen.svg)](https://webassembly.org/)
