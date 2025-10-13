@@ -50,16 +50,11 @@ impl BaseFigure for GltfFlightHelmetSample {
         unsafe {
             let elapsed = ((js_sys::Date::now() - self.start_time) / 1000.0) as f32;
             
-            // Rotate helmet to vertical (+90 degrees around X axis) - same as Head
-            let rotate_vertical = webglue::math::rotate_x(webglue::math::deg_to_rad(90.0));
-            
+            // Helmet is already upright, just spin it
             // Same spin as Head: 90 degrees per second = 4 second rotation
             let spin_speed = 90.0; // degrees per second
             let spin_angle = webglue::math::deg_to_rad(elapsed * spin_speed);
-            let rotate_spin = webglue::math::rotate_y(spin_angle);
-            
-            // Combine rotations: first make vertical, then spin
-            let model = webglue::math::mat4_multiply(&rotate_spin, &rotate_vertical);
+            let model = webglue::math::rotate_y(spin_angle);
             
             // Camera further away (6 units) - same as Head
             let view = webglue::math::look_at(

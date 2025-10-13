@@ -30,85 +30,129 @@ impl GltfMesh {
         let (document, buffers, _images) = gltf::import_slice(&gltf_data)
             .map_err(|e| format!("Failed to parse GLTF: {:?}", e))?;
         
+        let mesh_count = document.meshes().count();
         web_sys::console::log_1(&format!(
             "📐 GLTF has {} scenes, {} meshes, {} nodes",
             document.scenes().count(),
-            document.meshes().count(),
+            mesh_count,
             document.nodes().count()
         ).into());
 
-        // Extract first mesh
-        let mesh = document.meshes().next()
-            .ok_or_else(|| "No meshes in GLTF file".to_string())?;
-        
-        let primitive = mesh.primitives().next()
-            .ok_or_else(|| "No primitives in mesh".to_string())?;
-        
-        // Get position accessor
-        let position_accessor = primitive
-            .get(&gltf::Semantic::Positions)
-            .ok_or_else(|| "No POSITION attribute".to_string())?;
-        
-        // Validate position format
-        if position_accessor.data_type() != DataType::F32 || position_accessor.dimensions() != Dimensions::Vec3 {
-            return Err(format!("Unexpected position format: {:?} {:?}", 
-                position_accessor.data_type(), position_accessor.dimensions()));
+        // Combine ALL meshes into a single mesh
+        let mut all_vertices = Vec::new();
+        let mut all_indices = Vec::new();
+        let mut vertex_offset = 0u32;
+
+        for (mesh_idx, mesh) in document.meshes().enumerate() {
+            for (prim_idx, primitive) in mesh.primitives().enumerate() {
+                web_sys::console::log_1(&format!(
+                    "  Processing mesh {} primitive {}...",
+                    mesh_idx, prim_idx
+                ).into());
+
+                // Get position accessor
+                let position_accessor = match primitive.get(&gltf::Semantic::Positions) {
+                    Some(acc) => acc,
+                    None => {
+                        web_sys::console::log_1(&format!(
+                            "  ⚠️ Mesh {} primitive {} has no POSITION attribute, skipping",
+                            mesh_idx, prim_idx
+                        ).into());
+                        continue;
+                    }
+                };
+                
+                // Validate position format
+                if position_accessor.data_type() != DataType::F32 || position_accessor.dimensions() != Dimensions::Vec3 {
+                    web_sys::console::log_1(&format!(
+                        "  ⚠️ Mesh {} primitive {} has unexpected position format: {:?} {:?}, skipping",
+                        mesh_idx, prim_idx,
+                        position_accessor.data_type(), position_accessor.dimensions()
+                    ).into());
+                    continue;
+                }
+
+                // Extract vertex positions
+                let buffer_view = position_accessor.view().unwrap();
+                let buffer_data = &buffers[buffer_view.buffer().index()];
+                let start = buffer_view.offset() + position_accessor.offset();
+                let stride = buffer_view.stride().unwrap_or(12); // 3 floats = 12 bytes
+                let count = position_accessor.count();
+                
+                for i in 0..count {
+                    let offset = start + i * stride;
+                    let pos_slice = &buffer_data[offset..offset + 12];
+                    let x = f32::from_le_bytes([pos_slice[0], pos_slice[1], pos_slice[2], pos_slice[3]]);
+                    let y = f32::from_le_bytes([pos_slice[4], pos_slice[5], pos_slice[6], pos_slice[7]]);
+                    let z = f32::from_le_bytes([pos_slice[8], pos_slice[9], pos_slice[10], pos_slice[11]]);
+                    all_vertices.push(x);
+                    all_vertices.push(y);
+                    all_vertices.push(z);
+                }
+                
+                // Extract indices
+                let mesh_indices = if let Some(index_accessor) = primitive.indices() {
+                    let buffer_view = index_accessor.view().unwrap();
+                    let buffer_data = &buffers[buffer_view.buffer().index()];
+                    let start = buffer_view.offset() + index_accessor.offset();
+                    let count = index_accessor.count();
+                    
+                    match index_accessor.data_type() {
+                        DataType::U16 => {
+                            (0..count)
+                                .map(|i| {
+                                    let offset = start + i * 2;
+                                    u16::from_le_bytes([buffer_data[offset], buffer_data[offset + 1]]) as u32
+                                })
+                                .collect::<Vec<u32>>()
+                        }
+                        DataType::U32 => {
+                            (0..count)
+                                .map(|i| {
+                                    let offset = start + i * 4;
+                                    u32::from_le_bytes([
+                                        buffer_data[offset],
+                                        buffer_data[offset + 1],
+                                        buffer_data[offset + 2],
+                                        buffer_data[offset + 3],
+                                    ])
+                                })
+                                .collect::<Vec<u32>>()
+                        }
+                        _ => {
+                            web_sys::console::log_1(&format!(
+                                "  ⚠️ Mesh {} primitive {} has unsupported index type: {:?}, skipping",
+                                mesh_idx, prim_idx, index_accessor.data_type()
+                            ).into());
+                            continue;
+                        }
+                    }
+                } else {
+                    // Generate indices for non-indexed rendering
+                    (0..count as u32).collect()
+                };
+
+                // Add indices with vertex offset
+                let triangle_count = mesh_indices.len() / 3;
+                for index in &mesh_indices {
+                    all_indices.push(vertex_offset + index);
+                }
+
+                vertex_offset += count as u32;
+                
+                web_sys::console::log_1(&format!(
+                    "    ✅ Added {} vertices, {} triangles",
+                    count, triangle_count
+                ).into());
+            }
         }
 
-        // Extract vertex positions
-        let buffer_view = position_accessor.view().unwrap();
-        let buffer_data = &buffers[buffer_view.buffer().index()];
-        let start = buffer_view.offset() + position_accessor.offset();
-        let stride = buffer_view.stride().unwrap_or(12); // 3 floats = 12 bytes
-        let count = position_accessor.count();
-        
-        let mut vertices = Vec::with_capacity(count * 3);
-        for i in 0..count {
-            let offset = start + i * stride;
-            let pos_slice = &buffer_data[offset..offset + 12];
-            let x = f32::from_le_bytes([pos_slice[0], pos_slice[1], pos_slice[2], pos_slice[3]]);
-            let y = f32::from_le_bytes([pos_slice[4], pos_slice[5], pos_slice[6], pos_slice[7]]);
-            let z = f32::from_le_bytes([pos_slice[8], pos_slice[9], pos_slice[10], pos_slice[11]]);
-            vertices.push(x);
-            vertices.push(y);
-            vertices.push(z);
+        if all_vertices.is_empty() {
+            return Err("No valid meshes found in GLTF file".to_string());
         }
-        
-        // Extract indices
-        let indices = if let Some(index_accessor) = primitive.indices() {
-            let buffer_view = index_accessor.view().unwrap();
-            let buffer_data = &buffers[buffer_view.buffer().index()];
-            let start = buffer_view.offset() + index_accessor.offset();
-            let count = index_accessor.count();
-            
-            match index_accessor.data_type() {
-                DataType::U16 => {
-                    (0..count)
-                        .map(|i| {
-                            let offset = start + i * 2;
-                            u16::from_le_bytes([buffer_data[offset], buffer_data[offset + 1]]) as u32
-                        })
-                        .collect::<Vec<u32>>()
-                }
-                DataType::U32 => {
-                    (0..count)
-                        .map(|i| {
-                            let offset = start + i * 4;
-                            u32::from_le_bytes([
-                                buffer_data[offset],
-                                buffer_data[offset + 1],
-                                buffer_data[offset + 2],
-                                buffer_data[offset + 3],
-                            ])
-                        })
-                        .collect::<Vec<u32>>()
-                }
-                _ => return Err(format!("Unsupported index type: {:?}", index_accessor.data_type())),
-            }
-        } else {
-            // Generate indices for non-indexed rendering
-            (0..count as u32).collect()
-        };
+
+        let vertices = all_vertices;
+        let indices = all_indices;
         
         let vertex_count = vertices.len() / 3;
         let triangle_count = indices.len() / 3;
