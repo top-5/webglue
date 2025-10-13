@@ -1,6 +1,8 @@
 // Handle registry wrapper for WASM
 // Translates u32 IDs to glow's opaque handles
 
+#![allow(non_snake_case)]
+
 use glow::HasContext;
 use std::cell::RefCell;
 use slab::Slab;
