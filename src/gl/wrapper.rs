@@ -39,6 +39,13 @@ pub unsafe fn init_with_context(context: glow::Context) {
     });
 }
 
+/// Initialize the GL context from WebGL2RenderingContext
+#[cfg(target_arch = "wasm32")]
+pub unsafe fn init_with_webgl2_context(webgl2_context: web_sys::WebGl2RenderingContext) {
+    let glow_context = glow::Context::from_webgl2_context(webgl2_context);
+    init_with_context(glow_context);
+}
+
 // Helper macro for accessing state
 macro_rules! with_state {
     ($state:ident, $body:expr) => {{
@@ -554,7 +561,7 @@ pub unsafe fn TexImage2D(
                 border,
                 format,
                 type_,
-                None,
+                glow::PixelUnpackData::Slice(None),
             );
         } else {
             // Upload pixel data
@@ -569,7 +576,7 @@ pub unsafe fn TexImage2D(
                 border,
                 format,
                 type_,
-                Some(pixels_slice),
+                glow::PixelUnpackData::Slice(Some(pixels_slice)),
             );
         }
     });
@@ -629,7 +636,7 @@ pub unsafe fn TexSubImage2D(
             height,
             format,
             type_,
-            glow::PixelUnpackData::Slice(data),
+            glow::PixelUnpackData::Slice(Some(data)),
         );
     });
 }

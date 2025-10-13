@@ -1,4 +1,4 @@
-//! WebGL-RS: OpenGL ES 3.0 / WebGL2 wrapper for Rust and WebAssembly
+//! Webglue: OpenGL ES 3.0 / WebGL2 wrapper for Rust and WebAssembly
 //!
 //! This library provides a unified OpenGL-like API that works seamlessly across:
 //! - Native desktop (via `gl` crate)
@@ -15,7 +15,7 @@
 //! ## Usage
 //!
 //! ```rust,no_run
-//! use webgl_rs::gl;
+//! use webglue::gl;
 //!
 //! unsafe {
 //!     // Initialize (WASM only, call once)
@@ -32,6 +32,3 @@
 
 pub mod gl;
 pub mod math;
-
-pub use gl::types::*;
-pub use gl::constants::*;

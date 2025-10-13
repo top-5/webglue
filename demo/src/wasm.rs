@@ -28,12 +28,9 @@ pub fn start_renderer(canvas: HtmlCanvasElement) -> Result<(), JsValue> {
         .ok_or("Failed to get WebGL2 context")?
         .dyn_into::<WebGl2RenderingContext>()?;
 
-    // Convert to glow context
-    let glow_context = glow::Context::from_webgl2_context(gl_context);
-
-    // Initialize our GL wrapper
+    // Initialize webglue with the WebGL2 context
     unsafe {
-        crate::gl::init_with_context(glow_context);
+        webglue::gl::init_with_webgl2_context(gl_context);
     }
 
     // Set viewport

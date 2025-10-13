@@ -1,24 +1,20 @@
 {
-  "name": "tauri-app",
-  "private": true,
+  "name": "webgl-renderer-dev",
   "version": "0.1.0",
+  "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc && vite build",
-    "preview": "vite preview",
-    "tauri": "tauri"
-  },
-  "dependencies": {
-    "@tauri-apps/api": "^2.0.0",
-    "@tauri-apps/plugin-opener": "^2.0.0",
-    "node-fetch": "^2.7.0",
-    "playwright": "^1.56.0",
-    "winston": "^3.18.3"
+    "wasm:build": "wasm-pack build --target web --dev --out-dir pkg --out-name webgl_renderer",
+    "wasm:watch": "chokidar \"src/**/*\" -c \"npm run wasm:build\"",
+    "dev": "concurrently -n wasm,vite -c yellow,cyan \"npm:wasm:watch\" \"vite --open /www/\"",
+    "preview": "vite preview --open /www/",
+    "build": "npm run wasm:build"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "^2.0.0",
-    "typescript": "~5.6.2",
-    "vite": "^6.0.3"
+    "@types/node": "^24.7.2",
+    "chokidar-cli": "^3.0.0",
+    "concurrently": "^9.0.0",
+    "typescript": "^5.6.3",
+    "vite": "^7.1.9"
   }
 }
