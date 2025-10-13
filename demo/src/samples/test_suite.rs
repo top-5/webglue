@@ -2,8 +2,6 @@
 // Each sample renders for 10 seconds before switching to the next
 
 use crate::geometry::BaseFigure;
-use std::rc::Rc;
-use std::cell::RefCell;
 
 pub struct TestSuite {
     samples: Vec<Box<dyn BaseFigure>>,

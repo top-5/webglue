@@ -23,7 +23,6 @@ pub struct TexturedSphereRenderer {
     rotation_speed_z: f32,
     vertex_count: usize,
     initialized: bool,
-    texture_loaded: bool,
 }
 
 impl TexturedSphereRenderer {
@@ -51,7 +50,6 @@ impl TexturedSphereRenderer {
             rotation_speed_z: 0.2 + random() * 0.3,
             vertex_count: 0,
             initialized: false,
-            texture_loaded: false,
         }
     }
 
