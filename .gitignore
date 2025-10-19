@@ -33,3 +33,24 @@ demo/playwright-report/
 # OS
 .DS_Store
 Thumbs.db
+
+# Large Assets (use Git LFS or external CDN)
+# glTF models
+*.glb
+*.bin
+# Large textures (>1MB)
+demo/www/data/FlightHelmet*
+demo/www/data/Avatar.glb
+demo/www/data/head.glb
+examples/pbr/
+demo/www/resources/textures/pbr/
+demo/www/images/earth.jpg
+demo/www/resources/objects/nanosuit/*.png
+demo/www/resources/objects/planet/*.png
+examples/wood.png
+examples/metal.png
+demo/www/resources/textures/wood.png
+demo/www/resources/textures/metal.png
+
+# Cleanup tools
+bfg.jar
