@@ -1,0 +1,44 @@
+[package]
+name = "learn-opengl-wasm"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib"]
+
+[features]
+default = ["chapter-1"]
+chapter-1 = []
+chapter-2 = []
+chapter-3 = []
+chapter-4 = []
+chapter-5 = []
+chapter-6 = []
+chapter-7 = []
+
+[dependencies]
+wasm-bindgen = "0.2"
+web-sys = { version = "0.3", features = [
+  "HtmlCanvasElement",
+  "WebGl2RenderingContext",
+  "Document",
+  "Window"
+]}
+js-sys = "0.3"
+
+# Use the local webglue crate as our GL substitute and glfw shim
+webglue = { path = "../../" }
+# Bring in the upstream examples as a library (minimal lib.rs added) and patch its gl/glfw deps
+learn-opengl-rs = { path = "../learn-opengl-rs", default-features = false, features = [
+    "chapter-1",
+    "chapter-2",
+    "chapter-3",
+    "chapter-4",
+    "chapter-5",
+    "chapter-6",
+    "chapter-7"
+] }
+
+[patch.crates-io]
+gl = { path = "../../shims/gl" }
+glfw = { path = "../../shims/glfw" }

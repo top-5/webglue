@@ -38,11 +38,22 @@ web-sys = { version = "0.3.81", features = [
     "ImageData",
     "Window",
     "Document",
+    "Element",
+    "HtmlElement",
+    "EventTarget",
+    "KeyboardEvent",
+    "MouseEvent",
+    "WheelEvent",
+    "DomRect",
+    "DomRectReadOnly",
+    "Performance",
     "Request",
     "RequestInit",
     "RequestMode",
     "Response",
     "Event",
+    "XmlHttpRequest",
+    "XmlHttpRequestResponseType",
 ] }
 
 [features]

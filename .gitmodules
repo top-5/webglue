@@ -1,0 +1,4 @@
+[submodule "external/learn-opengl-rs"]
+	path = external/learn-opengl-rs
+	url = https://github.com/top-5/learn-opengl-webglue.git
+	branch = webglue-compat

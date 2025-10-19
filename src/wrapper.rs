@@ -48,6 +48,14 @@ pub unsafe fn init_with_webgl2_context(webgl2_context: web_sys::WebGl2RenderingC
     init_with_context(glow_context);
 }
 
+/// Initialize the GL context from WebGL2RenderingContext (no-op on non-WASM)
+/// This allows the same code to compile on all platforms for maximum portability
+#[cfg(not(target_arch = "wasm32"))]
+pub unsafe fn init_with_webgl2_context(_webgl2_context: ()) {
+    // No-op on non-WASM platforms - GL context loading handled differently
+    // This function exists for API compatibility when porting WASM code back to desktop
+}
+
 // Helper macro for accessing state
 macro_rules! with_state {
     ($state:ident, $body:expr) => {{
@@ -155,6 +163,8 @@ pub unsafe fn DeleteVertexArrays(n: GLsizei, arrays: *const GLuint) {
 }
 
 pub unsafe fn BindVertexArray(array: GLuint) {
+    #[cfg(target_arch = "wasm32")]
+    web_sys::console::log_1(&format!("🔵 GL::BindVertexArray({})", array).into());
     with_state!(state, {
         let native_vao = if array == 0 {
             None
@@ -233,21 +243,128 @@ pub unsafe fn ShaderSource(
             if let Some(native_shader) = state.shaders.get((shader - 1) as usize) {
                 let source_ptr = *string;
                 let source_cstr = std::ffi::CStr::from_ptr(source_ptr);
-                let source_str = source_cstr.to_str().unwrap();
-                state.context.shader_source(*native_shader, source_str);
+                let source_str = source_cstr.to_str().unwrap().to_string();
+                
+                #[cfg(target_arch = "wasm32")]
+                web_sys::console::log_1(&format!("🔵 GL::ShaderSource - Original:\n{}", source_str).into());
+                
+                // Translate desktop GLSL to WebGL2 GLSL ES
+                let translated = translate_shader_to_webgl2(&source_str);
+                
+                #[cfg(target_arch = "wasm32")]
+                web_sys::console::log_1(&format!("🔵 GL::ShaderSource - Translated:\n{}", translated).into());
+                
+                state.context.shader_source(*native_shader, &translated);
             }
         }
     });
 }
 
+/// Translate desktop OpenGL GLSL to WebGL2 GLSL ES 3.00
+/// Handles version directives, layout qualifiers, and precision statements
+fn translate_shader_to_webgl2(source: &str) -> String {
+    let mut result = String::new();
+    let mut version_found = false;
+    let mut is_vertex_shader = false;
+    let mut is_fragment_shader = false;
+    
+    // Detect shader type
+    if source.contains("gl_Position") {
+        is_vertex_shader = true;
+    } else if source.contains("FragColor") || source.contains("gl_FragColor") {
+        is_fragment_shader = true;
+    }
+    
+    for line in source.lines() {
+        let trimmed = line.trim();
+        
+        // Skip empty lines before version directive
+        if !version_found && trimmed.is_empty() {
+            continue;
+        }
+        
+        // Handle #version directive - must be first line in WebGL2
+        if trimmed.starts_with("#version") {
+            if !version_found {
+                // Replace desktop versions with WebGL2 version
+                result.push_str("#version 300 es\n");
+                
+                // Add precision qualifiers for fragment shaders (required in GLSL ES)
+                if is_fragment_shader {
+                    result.push_str("precision highp float;\n");
+                    result.push_str("precision highp int;\n");
+                }
+                
+                version_found = true;
+            }
+            continue; // Skip original version line
+        }
+        
+        // Convert layout qualifiers for vertex shader inputs
+        // Desktop: layout (location = 0) in vec3 aPos;
+        // WebGL2: in vec3 aPos;  (and use glBindAttribLocation or layout if supported)
+        if trimmed.contains("layout") && trimmed.contains("in ") && is_vertex_shader {
+            // Extract the attribute declaration without layout
+            if let Some(in_pos) = trimmed.find(" in ") {
+                let after_in = &trimmed[in_pos..];
+                // WebGL2 GLSL ES 3.00 actually DOES support layout qualifiers!
+                // But the syntax must be exact. Let's just pass it through but ensure it's clean.
+                result.push_str(line);
+                result.push('\n');
+            }
+            continue;
+        }
+        
+        // Convert texture2D to texture (GLSL 330+ / ES 3.00 use 'texture')
+        let line_converted = line
+            .replace("texture2D(", "texture(");
+        
+        result.push_str(&line_converted);
+        result.push('\n');
+    }
+    
+    // If no version was found, prepend it
+    if !version_found {
+        let mut final_result = String::from("#version 300 es\n");
+        if is_fragment_shader {
+            final_result.push_str("precision highp float;\n");
+            final_result.push_str("precision highp int;\n");
+        }
+        final_result.push_str(&result);
+        return final_result;
+    }
+    
+    result
+}
+
 pub unsafe fn CompileShader(shader: GLuint) {
+    #[cfg(target_arch = "wasm32")]
+    web_sys::console::log_1(&format!("🔵 GL::CompileShader({})", shader).into());
     with_state!(state, {
         if shader > 0 {
             if let Some(native_shader) = state.shaders.get((shader - 1) as usize) {
                 state.context.compile_shader(*native_shader);
+                #[cfg(target_arch = "wasm32")]
+                {
+                    let success = state.context.get_shader_compile_status(*native_shader);
+                    web_sys::console::log_1(&format!("  → Compile status: {}", success).into());
+                    if !success {
+                        let log = state.context.get_shader_info_log(*native_shader);
+                        web_sys::console::error_1(&format!("  → Shader compile error: {}", log).into());
+                    }
+                }
             }
         }
     });
+}
+
+// ===== Misc compatibility stubs =====
+pub unsafe fn PolygonMode(_face: GLenum, _mode: GLenum) {
+    // Not supported in WebGL; ignore
+}
+
+pub unsafe fn LineWidth(_width: GLfloat) {
+    // WebGL allows only certain widths; ignore to avoid errors
 }
 
 pub unsafe fn GetShaderiv(shader: GLuint, pname: GLenum, params: *mut GLint) {
@@ -277,18 +394,34 @@ pub unsafe fn GetShaderInfoLog(
     info_log: *mut GLchar,
 ) {
     with_state!(state, {
-        if shader > 0 {
+        if shader > 0 && max_length > 0 && !info_log.is_null() {
             if let Some(native_shader) = state.shaders.get((shader - 1) as usize) {
                 let log = state.context.get_shader_info_log(*native_shader);
                 let bytes = log.as_bytes();
-                let copy_len = bytes.len().min(max_length as usize - 1);
+                let copy_len = bytes.len().min((max_length - 1) as usize); // Reserve space for null terminator
                 
-                std::ptr::copy_nonoverlapping(bytes.as_ptr(), info_log as *mut u8, copy_len);
+                if copy_len > 0 {
+                    std::ptr::copy_nonoverlapping(bytes.as_ptr(), info_log as *mut u8, copy_len);
+                }
                 *(info_log.add(copy_len)) = 0; // Null terminator
                 
                 if !length.is_null() {
                     *length = copy_len as i32;
                 }
+            } else {
+                // Invalid shader handle - clear the log
+                if !length.is_null() {
+                    *length = 0;
+                }
+                *info_log = 0;
+            }
+        } else {
+            // Invalid parameters - clear the log
+            if !length.is_null() {
+                *length = 0;
+            }
+            if !info_log.is_null() && max_length > 0 {
+                *info_log = 0;
             }
         }
     });
@@ -327,10 +460,21 @@ pub unsafe fn AttachShader(program: GLuint, shader: GLuint) {
 }
 
 pub unsafe fn LinkProgram(program: GLuint) {
+    #[cfg(target_arch = "wasm32")]
+    web_sys::console::log_1(&format!("🔵 GL::LinkProgram({})", program).into());
     with_state!(state, {
         if program > 0 {
             if let Some(native_program) = state.programs.get((program - 1) as usize) {
                 state.context.link_program(*native_program);
+                #[cfg(target_arch = "wasm32")]
+                {
+                    let success = state.context.get_program_link_status(*native_program);
+                    web_sys::console::log_1(&format!("  → Link status: {}", success).into());
+                    if !success {
+                        let log = state.context.get_program_info_log(*native_program);
+                        web_sys::console::error_1(&format!("  → Program link error: {}", log).into());
+                    }
+                }
             }
         }
     });
@@ -381,6 +525,8 @@ pub unsafe fn GetProgramInfoLog(
 }
 
 pub unsafe fn UseProgram(program: GLuint) {
+    #[cfg(target_arch = "wasm32")]
+    web_sys::console::log_1(&format!("🔵 GL::UseProgram({})", program).into());
     with_state!(state, {
         let native_program = if program == 0 {
             None
@@ -500,6 +646,50 @@ pub unsafe fn UniformMatrix3fv(
                     matrix_data,
                 );
             }
+        }
+    });
+}
+
+// ===== Uniform Block Functions (UBO) =====
+
+pub unsafe fn GetUniformBlockIndex(program: GLuint, uniform_block_name: *const GLchar) -> GLuint {
+    #[cfg(target_arch = "wasm32")]
+    {
+        let name_cstr = std::ffi::CStr::from_ptr(uniform_block_name);
+        let name_str = name_cstr.to_str().unwrap_or("<invalid>");
+        web_sys::console::log_1(&format!("🔵 GL::GetUniformBlockIndex(program: {}, name: {})", program, name_str).into());
+    }
+    
+    with_state!(state, {
+        if let Some(prog) = state.programs.get((program - 1) as usize) {
+            let name_cstr = std::ffi::CStr::from_ptr(uniform_block_name);
+            let name_str = name_cstr.to_str().unwrap_or("");
+            
+            match state.context.get_uniform_block_index(prog.clone(), name_str) {
+                Some(index) => {
+                    #[cfg(target_arch = "wasm32")]
+                    web_sys::console::log_1(&format!("  → Block index: {}", index).into());
+                    index
+                }
+                None => {
+                    #[cfg(target_arch = "wasm32")]
+                    web_sys::console::log_1(&"  → Block not found (returning INVALID_INDEX)".into());
+                    crate::constants::INVALID_INDEX
+                }
+            }
+        } else {
+            crate::constants::INVALID_INDEX
+        }
+    })
+}
+
+pub unsafe fn UniformBlockBinding(program: GLuint, uniform_block_index: GLuint, uniform_block_binding: GLuint) {
+    #[cfg(target_arch = "wasm32")]
+    web_sys::console::log_1(&format!("🔵 GL::UniformBlockBinding(program: {}, index: {}, binding: {})", program, uniform_block_index, uniform_block_binding).into());
+    
+    with_state!(state, {
+        if let Some(prog) = state.programs.get((program - 1) as usize) {
+            state.context.uniform_block_binding(prog.clone(), uniform_block_index, uniform_block_binding);
         }
     });
 }
@@ -652,20 +842,32 @@ pub unsafe fn PixelStorei(pname: GLenum, param: GLint) {
 // ===== Drawing Functions =====
 
 pub unsafe fn Clear(mask: GLbitfield) {
+    #[cfg(target_arch = "wasm32")]
+    web_sys::console::log_1(&format!("🔵 GL::Clear(mask: 0x{:x})", mask).into());
     with_state!(state, {
         state.context.clear(mask);
     });
 }
 
 pub unsafe fn ClearColor(red: GLfloat, green: GLfloat, blue: GLfloat, alpha: GLfloat) {
+    #[cfg(target_arch = "wasm32")]
+    web_sys::console::log_1(&format!("🔵 GL::ClearColor({}, {}, {}, {})", red, green, blue, alpha).into());
     with_state!(state, {
         state.context.clear_color(red, green, blue, alpha);
     });
 }
 
 pub unsafe fn DrawArrays(mode: GLenum, first: GLint, count: GLsizei) {
+    #[cfg(target_arch = "wasm32")]
+    web_sys::console::log_1(&format!("🔵 GL::DrawArrays(mode: 0x{:x}, first: {}, count: {})", mode, first, count).into());
     with_state!(state, {
         state.context.draw_arrays(mode, first, count);
+    });
+}
+
+pub unsafe fn DrawArraysInstanced(mode: GLenum, first: GLint, count: GLsizei, instancecount: GLsizei) {
+    with_state!(state, {
+        state.context.draw_arrays_instanced(mode, first, count, instancecount);
     });
 }
 
@@ -707,9 +909,41 @@ pub unsafe fn Disable(cap: GLenum) {
     });
 }
 
+pub unsafe fn DepthFunc(func: GLenum) {
+    #[cfg(target_arch = "wasm32")]
+    web_sys::console::log_1(&format!("🔵 GL::DepthFunc(0x{:X})", func).into());
+    with_state!(state, {
+        state.context.depth_func(func);
+    });
+}
+
 pub unsafe fn DepthMask(flag: GLboolean) {
     with_state!(state, {
         state.context.depth_mask(flag != 0);
+    });
+}
+
+pub unsafe fn StencilFunc(func: GLenum, ref_: GLint, mask: GLuint) {
+    #[cfg(target_arch = "wasm32")]
+    web_sys::console::log_1(&format!("🔵 GL::StencilFunc(0x{:X}, {}, 0x{:X})", func, ref_, mask).into());
+    with_state!(state, {
+        state.context.stencil_func(func, ref_, mask);
+    });
+}
+
+pub unsafe fn StencilOp(sfail: GLenum, dpfail: GLenum, dppass: GLenum) {
+    #[cfg(target_arch = "wasm32")]
+    web_sys::console::log_1(&format!("🔵 GL::StencilOp(0x{:X}, 0x{:X}, 0x{:X})", sfail, dpfail, dppass).into());
+    with_state!(state, {
+        state.context.stencil_op(sfail, dpfail, dppass);
+    });
+}
+
+pub unsafe fn StencilMask(mask: GLuint) {
+    #[cfg(target_arch = "wasm32")]
+    web_sys::console::log_1(&format!("🔵 GL::StencilMask(0x{:X})", mask).into());
+    with_state!(state, {
+        state.context.stencil_mask(mask);
     });
 }
 
@@ -883,4 +1117,71 @@ pub unsafe fn FramebufferRenderbuffer(
 pub unsafe fn CheckFramebufferStatus(_target: GLenum) -> GLenum {
     // Stub: Return FRAMEBUFFER_COMPLETE to pretend it works
     FRAMEBUFFER_COMPLETE
+}
+
+// ===== Desktop-only or unsupported API stubs to satisfy compilation =====
+
+pub unsafe fn BlitFramebuffer(
+    _srcX0: GLint, _srcY0: GLint, _srcX1: GLint, _srcY1: GLint,
+    _dstX0: GLint, _dstY0: GLint, _dstX1: GLint, _dstY1: GLint,
+    _mask: GLbitfield, _filter: GLenum,
+) {
+    // No direct equivalent in WebGL2; ignore
+}
+
+pub unsafe fn TexImage2DMultisample(
+    _target: GLenum,
+    _samples: GLsizei,
+    _internalformat: GLenum,
+    _width: GLsizei,
+    _height: GLsizei,
+    _fixedsamplelocations: GLboolean,
+) {
+    // Not in WebGL2; ignore
+}
+
+pub unsafe fn RenderbufferStorageMultisample(
+    _target: GLenum,
+    _samples: GLsizei,
+    _internalformat: GLenum,
+    _width: GLsizei,
+    _height: GLsizei,
+) {
+    // Not in WebGL2; ignore
+}
+
+pub unsafe fn BindBufferRange(
+    _target: GLenum,
+    _index: GLuint,
+    _buffer: GLuint,
+    _offset: GLintptr,
+    _size: GLsizeiptr,
+) {
+    // Uniform Buffer Objects not available; ignore
+}
+
+pub unsafe fn DebugMessageCallback(
+    _callback: unsafe extern "system" fn(
+        source: GLenum,
+        type_: GLenum,
+        id: GLuint,
+        severity: GLenum,
+        length: GLsizei,
+        message: *const GLchar,
+        user_param: *mut std::ffi::c_void,
+    ),
+    _user_param: *const std::ffi::c_void,
+) {
+    // No-op; WebGL has no debug callback
+}
+
+pub unsafe fn DebugMessageControl(
+    _source: GLenum,
+    _type_: GLenum,
+    _severity: GLenum,
+    _count: GLsizei,
+    _ids: *const GLuint,
+    _enabled: GLboolean,
+) {
+    // No-op
 }

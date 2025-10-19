@@ -5,12 +5,20 @@
   "type": "module",
   "scripts": {
     "wasm:build": "wasm-pack build --target web --dev --out-dir pkg --out-name webgl_renderer",
-  "wasm:watch": "chokidar \"src/**/*\" ../src/**/* ../Cargo.toml -c \"npm run wasm:build\"",
+    "wasm:watch": "chokidar \"src/**/*\" ../src/**/* ../Cargo.toml -c \"npm run wasm:build\"",
     "dev": "concurrently -n wasm,vite -c yellow,cyan \"npm:wasm:watch\" \"vite --open /www/\"",
     "preview": "vite preview --open /www/",
-    "build": "npm run wasm:build"
+    "build": "npm run wasm:build",
+    "test": "playwright test",
+    "test:ui": "playwright test --ui",
+    "test:debug": "playwright test --debug",
+    "test:chapter1": "playwright test --grep 'Chapter 1'",
+    "test:discovery": "playwright test --grep 'Discovery'",
+    "test:headed": "playwright test --headed",
+    "test:install": "playwright install chromium"
   },
   "devDependencies": {
+    "@playwright/test": "^1.48.0",
     "@types/node": "^24.7.2",
     "chokidar-cli": "^3.0.0",
     "concurrently": "^9.0.0",

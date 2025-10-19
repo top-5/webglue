@@ -45,9 +45,18 @@ pub use constants::*;
 
 pub mod math;
 pub mod utils;
+pub mod resources;
 
 #[cfg(all(feature = "gltf", target_arch = "wasm32"))]
 pub mod gltf_loader;
 
 #[cfg(all(feature = "gltf", target_arch = "wasm32"))]
 pub mod gltf_model;
+
+// Lightweight GLFW compatibility layer (WASM only)
+#[cfg(target_arch = "wasm32")]
+pub mod glfw;
+
+// Minimal JS/TS projection helpers (WASM only)
+#[cfg(target_arch = "wasm32")]
+pub mod wasm_bindings;

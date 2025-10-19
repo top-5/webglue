@@ -8,10 +8,14 @@ Cargo.lock
 pkg/
 
 # Demo (Vite/Node)
+node_modules/
 demo/node_modules
 demo/dist
 demo/webgl/target
 demo/webgl/pkg
+demo/test-results/
+demo/tests/package.json
+demo/playwright-report/
 
 # IDE
 .vscode/
@@ -19,6 +23,9 @@ demo/webgl/pkg
 *.swp
 *.swo
 *~
+
+# Tools
+.playwright-mcp/
 
 # OS
 .DS_Store

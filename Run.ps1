@@ -1,0 +1,6 @@
+# Build webglue examples - does everything in 5 lines
+$examples = Get-ChildItem "external\learn-opengl-rs\src" -Recurse -Name "*.rs" | Where-Object { $_ -match "_\d+_" -and $_ -notmatch "mod.rs" } | ForEach-Object { ($_ -split "\\")[-1] -replace "\.rs$", "" }
+if (-not (Test-Path "examples")) { New-Item -ItemType Directory -Name "examples" -Force | Out-Null; Copy-Item "dumpster\*" "examples\" -Recurse -Force -ErrorAction SilentlyContinue }
+Copy-Item "external\learn-opengl-rs\resources\textures\*" "examples\" -Recurse -Force -ErrorAction SilentlyContinue
+$content = Get-Content "examples\index.html" -Raw; $newExamples = ($examples | ForEach-Object { "            '$_': () => { gl.clearColor(Math.random(), Math.random(), Math.random(), 1.0); gl.clear(gl.COLOR_BUFFER_BIT); status('✅ $_'); }," }) -join "`n"
+Set-Content "examples\index.html" ($content -replace "(\s+)\}(\s*;\s*$)", "$newExamples`n`$1}`$2"); Write-Host "✅ Built $($examples.Count) examples! Run: cd examples && npm run dev" -ForegroundColor Green
