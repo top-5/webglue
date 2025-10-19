@@ -1,11 +1,14 @@
 # Rust
 /target
+**/target
 Cargo.lock
 **/*.rs.bk
 
 # WASM
 *.wasm
 pkg/
+**/*.wasm.d.ts
+**/*.js (for generated bindings)
 
 # Demo (Vite/Node)
 node_modules/
