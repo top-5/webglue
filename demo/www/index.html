@@ -184,8 +184,26 @@
         // Load the wasm package built from external/learn-opengl-wasm into ../pkg
         import init, { list_examples, run_example, set_continuous_rendering, get_frame_count, get_delta_time } from '../pkg/learn_opengl_wasm.js';
 
+        // Load examples manifest
+        let examplesManifest = null;
+        
+        async function loadExamplesManifest() {
+            try {
+                const response = await fetch('examples.json');
+                examplesManifest = await response.json();
+                console.log(`✅ Loaded examples manifest: ${examplesManifest.metadata.totalExamples} examples`);
+                return examplesManifest;
+            } catch (e) {
+                console.warn('Failed to load examples.json, falling back to simple list:', e);
+                return null;
+            }
+        }
+
         async function run() {
             try {
+                // Load manifest first
+                await loadExamplesManifest();
+                
                 // Initialize WASM
                 await init();
 
@@ -205,34 +223,49 @@
                     console.warn('Failed to attach input listeners:', e);
                 }
 
-                // Populate dropdown with example IDs
+                // Populate dropdown with example IDs from manifest
                 const select = document.getElementById('exampleSelect');
-                const ids = list_examples();
-                // Chapter 1 examples that work with current implementation
-                // (shader translation working, no textures/transformations yet)
-                const working = new Set([
-                    // Hello Window
-                    '1_1_1', '1_1_2',
-                    // Hello Triangle
-                    '1_2_1', '1_2_2', '1_2_3', '1_2_4', '1_2_5',
-                    // Shaders
-                    '1_3_1', '1_3_2', '1_3_3',
-                    // Textures (may need image loading)
-                    '1_4_1', '1_4_2',
-                    // Transformations
-                    '1_5_1',
-                    // Coordinate Systems
-                    '1_6_1', '1_6_2', '1_6_3',
-                    // Camera
-                    '1_7_1', '1_7_2', '1_7_3', '1_7_4'
-                ]);
-                const sorted = [...ids].map(String).sort((a,b) => a.localeCompare(b, undefined, { numeric: true }));
-                for (const id of sorted) {
-                    const opt = document.createElement('option');
-                    opt.value = id;
-                    opt.textContent = id + (working.has(id) ? ' ✅' : '');
-                    select.appendChild(opt);
+                
+                if (examplesManifest) {
+                    // Build from manifest with chapter grouping
+                    for (const chapter of examplesManifest.chapters) {
+                        const optgroup = document.createElement('optgroup');
+                        optgroup.label = `Chapter ${chapter.id}: ${chapter.name}`;
+                        
+                        for (const example of chapter.examples) {
+                            const opt = document.createElement('option');
+                            opt.value = example.id;
+                            
+                            // Format: "1_2_1 - Hello Triangle ✅"
+                            let label = `${example.id} - ${example.name}`;
+                            if (example.status === 'working') {
+                                label += ' ✅';
+                            } else if (example.status === 'not-implemented') {
+                                label += ' ⚠️';
+                                opt.disabled = true;
+                                opt.title = example.notes || 'Not implemented';
+                            }
+                            
+                            opt.textContent = label;
+                            opt.dataset.description = example.description;
+                            opt.dataset.status = example.status;
+                            optgroup.appendChild(opt);
+                        }
+                        
+                        select.appendChild(optgroup);
+                    }
+                } else {
+                    // Fallback: simple list from WASM
+                    const ids = list_examples();
+                    const sorted = [...ids].map(String).sort((a,b) => a.localeCompare(b, undefined, { numeric: true }));
+                    for (const id of sorted) {
+                        const opt = document.createElement('option');
+                        opt.value = id;
+                        opt.textContent = id;
+                        select.appendChild(opt);
+                    }
                 }
+                
                 select.value = '1_2_1';
                 document.getElementById('sampleName').textContent = select.value;
 

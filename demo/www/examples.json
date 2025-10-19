@@ -1,0 +1,451 @@
+{
+  "version": "1.0.0",
+  "description": "Learn OpenGL (Rust) Examples - WebGL2 Port via webglue",
+  "chapters": [
+    {
+      "id": 1,
+      "name": "Getting Started",
+      "description": "Fundamentals of OpenGL rendering",
+      "examples": [
+        {
+          "id": "1_1_1",
+          "name": "Hello Window",
+          "description": "Create a basic OpenGL window",
+          "status": "working",
+          "features": ["window", "context"]
+        },
+        {
+          "id": "1_1_2",
+          "name": "Hello Window Clear",
+          "description": "Clear the window with a color",
+          "status": "working",
+          "features": ["clear"]
+        },
+        {
+          "id": "1_2_1",
+          "name": "Hello Triangle",
+          "description": "Render your first triangle",
+          "status": "working",
+          "features": ["vbo", "vao", "shaders", "triangle"]
+        },
+        {
+          "id": "1_2_2",
+          "name": "Hello Triangle Indexed",
+          "description": "Use element buffer objects (EBO)",
+          "status": "working",
+          "features": ["ebo", "indexed-drawing"]
+        },
+        {
+          "id": "1_2_3",
+          "name": "Hello Triangle Exercise 1",
+          "description": "Draw two triangles",
+          "status": "working",
+          "features": ["multiple-objects"]
+        },
+        {
+          "id": "1_2_4",
+          "name": "Hello Triangle Exercise 2",
+          "description": "Two triangles with separate VAOs/VBOs",
+          "status": "working",
+          "features": ["multiple-vaos"]
+        },
+        {
+          "id": "1_2_5",
+          "name": "Hello Triangle Exercise 3",
+          "description": "Two triangles with different shaders",
+          "status": "working",
+          "features": ["multiple-shaders"]
+        },
+        {
+          "id": "1_3_1",
+          "name": "Shaders Uniform",
+          "description": "Use uniform variables in shaders",
+          "status": "working",
+          "features": ["uniforms"]
+        },
+        {
+          "id": "1_3_2",
+          "name": "Shaders Interpolation",
+          "description": "Vertex color interpolation",
+          "status": "working",
+          "features": ["vertex-colors", "interpolation"]
+        },
+        {
+          "id": "1_3_3",
+          "name": "Shaders Class",
+          "description": "Shader abstraction class",
+          "status": "working",
+          "features": ["shader-class"]
+        },
+        {
+          "id": "1_4_1",
+          "name": "Textures",
+          "description": "Basic texture mapping",
+          "status": "working",
+          "features": ["textures", "sampling"]
+        },
+        {
+          "id": "1_4_2",
+          "name": "Textures Combined",
+          "description": "Mix multiple textures",
+          "status": "working",
+          "features": ["multi-texture"]
+        },
+        {
+          "id": "1_5_1",
+          "name": "Transformations",
+          "description": "Apply transformations to objects",
+          "status": "working",
+          "features": ["matrices", "transformations"]
+        },
+        {
+          "id": "1_6_1",
+          "name": "Coordinate Systems",
+          "description": "Model, view, projection matrices",
+          "status": "working",
+          "features": ["mvp"]
+        },
+        {
+          "id": "1_6_2",
+          "name": "Coordinate Systems Depth",
+          "description": "Enable depth testing",
+          "status": "working",
+          "features": ["depth-buffer"]
+        },
+        {
+          "id": "1_6_3",
+          "name": "Coordinate Systems Multiple",
+          "description": "Render multiple cubes",
+          "status": "working",
+          "features": ["instancing"]
+        },
+        {
+          "id": "1_7_1",
+          "name": "Camera Circle",
+          "description": "Rotating camera around scene",
+          "status": "working",
+          "features": ["camera"]
+        },
+        {
+          "id": "1_7_2",
+          "name": "Camera Keyboard",
+          "description": "Keyboard camera controls",
+          "status": "working",
+          "features": ["keyboard-input"]
+        },
+        {
+          "id": "1_7_3",
+          "name": "Camera Mouse Zoom",
+          "description": "Mouse zoom controls",
+          "status": "working",
+          "features": ["mouse-input", "zoom"]
+        },
+        {
+          "id": "1_7_4",
+          "name": "Camera Class",
+          "description": "Camera abstraction class",
+          "status": "working",
+          "features": ["camera-class"]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Lighting",
+      "description": "Phong lighting model and materials",
+      "examples": [
+        {
+          "id": "2_1",
+          "name": "Colors",
+          "description": "Basic color and lighting concepts",
+          "status": "working",
+          "features": ["lighting-basic"]
+        },
+        {
+          "id": "2_2_1",
+          "name": "Basic Lighting Diffuse",
+          "description": "Diffuse lighting calculation",
+          "status": "working",
+          "features": ["diffuse"]
+        },
+        {
+          "id": "2_2_2",
+          "name": "Basic Lighting Specular",
+          "description": "Add specular highlights",
+          "status": "working",
+          "features": ["specular"]
+        },
+        {
+          "id": "2_3_1",
+          "name": "Materials",
+          "description": "Material properties",
+          "status": "working",
+          "features": ["materials"]
+        },
+        {
+          "id": "2_4_1",
+          "name": "Lighting Maps Diffuse",
+          "description": "Diffuse texture maps",
+          "status": "working",
+          "features": ["diffuse-map"]
+        },
+        {
+          "id": "2_4_2",
+          "name": "Lighting Maps Specular",
+          "description": "Specular texture maps",
+          "status": "working",
+          "features": ["specular-map"]
+        },
+        {
+          "id": "2_5_1",
+          "name": "Light Casters Directional",
+          "description": "Directional lights (sun)",
+          "status": "working",
+          "features": ["directional-light"]
+        },
+        {
+          "id": "2_5_2",
+          "name": "Light Casters Point",
+          "description": "Point lights",
+          "status": "working",
+          "features": ["point-light"]
+        },
+        {
+          "id": "2_5_3",
+          "name": "Light Casters Spot",
+          "description": "Spotlights",
+          "status": "working",
+          "features": ["spotlight"]
+        },
+        {
+          "id": "2_5_4",
+          "name": "Light Casters Spot Soft",
+          "description": "Spotlights with soft edges",
+          "status": "working",
+          "features": ["soft-spotlight"]
+        },
+        {
+          "id": "2_6",
+          "name": "Multiple Lights",
+          "description": "Combine multiple light sources",
+          "status": "working",
+          "features": ["multiple-lights"]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Model Loading",
+      "description": "Load and render 3D models",
+      "examples": [
+        {
+          "id": "3_1",
+          "name": "Model Loading",
+          "description": "Load 3D models with Assimp",
+          "status": "working",
+          "features": ["model-loading", "obj"]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Advanced OpenGL",
+      "description": "Advanced rendering techniques",
+      "examples": [
+        {
+          "id": "4_1_1",
+          "name": "Depth Testing",
+          "description": "Z-buffer and depth testing",
+          "status": "working",
+          "features": ["depth-testing"]
+        },
+        {
+          "id": "4_1_2",
+          "name": "Depth Testing View",
+          "description": "Visualize depth buffer",
+          "status": "working",
+          "features": ["depth-visualization"]
+        },
+        {
+          "id": "4_2",
+          "name": "Stencil Testing",
+          "description": "Stencil buffer techniques",
+          "status": "working",
+          "features": ["stencil-buffer"]
+        },
+        {
+          "id": "4_3_1",
+          "name": "Blending Discard",
+          "description": "Alpha testing with discard",
+          "status": "working",
+          "features": ["alpha-test"]
+        },
+        {
+          "id": "4_3_2",
+          "name": "Blending Sorted",
+          "description": "Alpha blending with sorting",
+          "status": "working",
+          "features": ["alpha-blend"]
+        },
+        {
+          "id": "4_5_1",
+          "name": "Framebuffers",
+          "description": "Render to texture",
+          "status": "working",
+          "features": ["framebuffer", "rtt"]
+        },
+        {
+          "id": "4_6_1",
+          "name": "Cubemaps Skybox",
+          "description": "Skybox with cubemap",
+          "status": "working",
+          "features": ["cubemap", "skybox"]
+        },
+        {
+          "id": "4_6_2",
+          "name": "Cubemaps Environment Mapping",
+          "description": "Reflections and refractions",
+          "status": "working",
+          "features": ["reflection", "refraction"]
+        },
+        {
+          "id": "4_8",
+          "name": "Advanced GLSL UBO",
+          "description": "Uniform buffer objects",
+          "status": "working",
+          "features": ["ubo"]
+        },
+        {
+          "id": "4_9_1",
+          "name": "Geometry Shader Houses",
+          "description": "Geometry shader basics",
+          "status": "not-implemented",
+          "features": ["geometry-shader"],
+          "notes": "WebGL2 does not support geometry shaders"
+        },
+        {
+          "id": "4_9_2",
+          "name": "Geometry Shader Exploding",
+          "description": "Exploding object effect",
+          "status": "not-implemented",
+          "features": ["geometry-shader"],
+          "notes": "WebGL2 does not support geometry shaders"
+        },
+        {
+          "id": "4_9_3",
+          "name": "Geometry Shader Normal Visualization",
+          "description": "Visualize normals",
+          "status": "not-implemented",
+          "features": ["geometry-shader"],
+          "notes": "WebGL2 does not support geometry shaders"
+        },
+        {
+          "id": "4_10_1",
+          "name": "Instancing Quads",
+          "description": "Basic instanced rendering",
+          "status": "working",
+          "features": ["instancing"]
+        },
+        {
+          "id": "4_10_2",
+          "name": "Asteroids",
+          "description": "Many asteroids with instancing",
+          "status": "working",
+          "features": ["instancing", "performance"]
+        },
+        {
+          "id": "4_10_3",
+          "name": "Asteroids Instanced",
+          "description": "Optimized asteroid field",
+          "status": "working",
+          "features": ["instancing", "performance"]
+        },
+        {
+          "id": "4_11",
+          "name": "Anti-Aliasing Offscreen",
+          "description": "MSAA framebuffer",
+          "status": "working",
+          "features": ["msaa", "anti-aliasing"]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "Advanced Lighting",
+      "description": "Advanced lighting techniques",
+      "examples": [
+        {
+          "id": "5_1",
+          "name": "Advanced Lighting",
+          "description": "Blinn-Phong lighting",
+          "status": "working",
+          "features": ["blinn-phong"]
+        },
+        {
+          "id": "5_2",
+          "name": "Gamma Correction",
+          "description": "Proper gamma handling",
+          "status": "working",
+          "features": ["gamma"]
+        },
+        {
+          "id": "5_4",
+          "name": "Normal Mapping",
+          "description": "Normal maps for detail",
+          "status": "working",
+          "features": ["normal-mapping"]
+        },
+        {
+          "id": "5_6",
+          "name": "HDR",
+          "description": "High dynamic range rendering",
+          "status": "working",
+          "features": ["hdr", "tone-mapping"]
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "PBR",
+      "description": "Physically-based rendering",
+      "examples": [
+        {
+          "id": "6_1_1",
+          "name": "PBR Lighting",
+          "description": "PBR lighting model",
+          "status": "working",
+          "features": ["pbr"]
+        },
+        {
+          "id": "6_1_2",
+          "name": "PBR Lighting Textured",
+          "description": "PBR with texture maps",
+          "status": "working",
+          "features": ["pbr", "textures"]
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "name": "In Practice",
+      "description": "Practical techniques and debugging",
+      "examples": [
+        {
+          "id": "7_1",
+          "name": "Debugging",
+          "description": "OpenGL debugging techniques",
+          "status": "working",
+          "features": ["debugging"]
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "totalExamples": 65,
+    "workingExamples": 62,
+    "notImplemented": 3,
+    "notImplementedReason": {
+      "geometry-shaders": "WebGL2 does not support geometry shaders (OpenGL 3.2+ feature)"
+    }
+  }
+}
