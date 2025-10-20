@@ -2,10 +2,25 @@ use wasm_bindgen::prelude::*;
 use wasm_bindgen::JsCast;
 use web_sys::{HtmlCanvasElement, WebGl2RenderingContext};
 use std::panic;
+use std::cell::RefCell;
 
 // Use webglue as our GL implementation and GLFW shim
 use webglue as gl;
 use learn_opengl_rs as lo;
+
+// Track the currently loaded example to avoid re-initialization
+thread_local! {
+    static CURRENT_EXAMPLE: RefCell<Option<String>> = RefCell::new(None);
+}
+
+/// Reset the current example (force re-initialization on next run)
+#[wasm_bindgen]
+pub fn reset_example() {
+    CURRENT_EXAMPLE.with(|c| *c.borrow_mut() = None);
+    // Call reset functions for all examples with state
+    lo::_1_getting_started::reset_7_1();
+    web_sys::console::log_1(&"🔄 Example reset - will reinitialize on next run".into());
+}
 
 // Export a static list of example IDs mirroring learn-opengl-rs main.rs dispatch
 #[wasm_bindgen]
@@ -35,38 +50,47 @@ pub fn list_examples() -> js_sys::Array {
 
 #[wasm_bindgen]
 pub fn run_example(canvas: HtmlCanvasElement, id: &str) -> Result<(), JsValue> {
-    // Init GL on provided canvas and inform GLFW shim which canvas is the window
-    web_sys::console::log_1(&format!("run_example called with id: {}", id).into());
-    
-    let ctx = canvas
-        .get_context("webgl2")?
-        .ok_or_else(|| JsValue::from_str("webgl2 not supported"))?
-        .dyn_into::<WebGl2RenderingContext>()?;
-    
-    web_sys::console::log_1(&"Got WebGL2 context".into());
-    unsafe { gl::init_with_webgl2_context(ctx); }
-    web_sys::console::log_1(&"Initialized webglue".into());
-    
-    gl::glfw::set_canvas(canvas);
-    web_sys::console::log_1(&"Set GLFW canvas".into());
-
-    // Set up panic hook to log panics to console
-    panic::set_hook(Box::new(|panic_info| {
-        let msg = if let Some(s) = panic_info.payload().downcast_ref::<&str>() {
-            format!("Panic: {}", s)
-        } else if let Some(s) = panic_info.payload().downcast_ref::<String>() {
-            format!("Panic: {}", s)
+    // Check if we're switching to a different example
+    let switching = CURRENT_EXAMPLE.with(|current| {
+        let mut curr = current.borrow_mut();
+        if curr.as_ref().map(|s| s.as_str()) != Some(id) {
+            *curr = Some(id.to_string());
+            web_sys::console::log_1(&format!("🔄 Switching to example: {}", id).into());
+            true
         } else {
-            "Panic occurred".to_string()
-        };
-        web_sys::console::error_1(&msg.into());
-        if let Some(location) = panic_info.location() {
-            web_sys::console::error_1(&format!("  at {}:{}:{}", location.file(), location.line(), location.column()).into());
+            false
         }
-    }));
+    });
+    
+    // Only do full WebGL context initialization when switching examples
+    if switching {
+        let ctx = canvas
+            .get_context("webgl2")?
+            .ok_or_else(|| JsValue::from_str("webgl2 not supported"))?
+            .dyn_into::<WebGl2RenderingContext>()?;
+        
+        unsafe { gl::init_with_webgl2_context(ctx); }
+        gl::glfw::set_canvas(canvas);
 
-    // Dispatch to upstream example functions (single-frame due to auto-close on swap)
-    web_sys::console::log_1(&format!("Dispatching to example: {}", id).into());
+        // Set up panic hook to log panics to console
+        panic::set_hook(Box::new(|panic_info| {
+            let msg = if let Some(s) = panic_info.payload().downcast_ref::<&str>() {
+                format!("Panic: {}", s)
+            } else if let Some(s) = panic_info.payload().downcast_ref::<String>() {
+                format!("Panic: {}", s)
+            } else {
+                "Panic occurred".to_string()
+            };
+            web_sys::console::error_1(&msg.into());
+            if let Some(location) = panic_info.location() {
+                web_sys::console::error_1(&format!("  at {}:{}:{}", location.file(), location.line(), location.column()).into());
+            }
+        }));
+    }
+
+    // Dispatch to upstream example functions
+    // Each call does full init + one iteration of the while loop
+    // This is slow but works - we'll optimize next
     match id {
         // Chapter 1
         "1_1_1" => lo::_1_getting_started::main_1_1_1(),
