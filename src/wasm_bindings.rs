@@ -32,6 +32,40 @@ pub fn glwf_add_scroll(delta_y: f64) { glfw::add_scroll(delta_y); }
 #[wasm_bindgen]
 pub fn glwf_set_framebuffer_size(width: i32, height: i32) { glfw::set_framebuffer_size(width, height); }
 
+// Event queue functions
+#[wasm_bindgen]
+pub fn glwf_enqueue_key_down(code: &str) {
+    glfw::enqueue_event(glfw::InputEvent::KeyDown(code.to_string()));
+}
+#[wasm_bindgen]
+pub fn glwf_enqueue_key_up(code: &str) {
+    glfw::enqueue_event(glfw::InputEvent::KeyUp(code.to_string()));
+}
+#[wasm_bindgen]
+pub fn glwf_enqueue_mouse_move(x: f64, y: f64) {
+    glfw::enqueue_event(glfw::InputEvent::MouseMove(x, y));
+}
+#[wasm_bindgen]
+pub fn glwf_enqueue_mouse_down(button: i32) {
+    glfw::enqueue_event(glfw::InputEvent::MouseDown(button));
+}
+#[wasm_bindgen]
+pub fn glwf_enqueue_mouse_up(button: i32) {
+    glfw::enqueue_event(glfw::InputEvent::MouseUp(button));
+}
+#[wasm_bindgen]
+pub fn glwf_enqueue_scroll(delta_y: f64) {
+    glfw::enqueue_event(glfw::InputEvent::Scroll(delta_y));
+}
+#[wasm_bindgen]
+pub fn glwf_poll_events() {
+    glfw::poll_event_queue();
+}
+#[wasm_bindgen]
+pub fn glwf_get_queue_length() -> usize {
+    glfw::get_event_queue_length()
+}
+
 #[wasm_bindgen]
 pub fn glwf_attach_default_event_listeners(canvas_id: &str) -> Result<(), JsValue> {
     let win = window().ok_or("no window")?;

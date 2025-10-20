@@ -12,7 +12,7 @@ use wasm_bindgen::JsCast;
 use web_sys::{window, Document, HtmlCanvasElement, Performance, WebGl2RenderingContext};
 use crate as gl;
 use std::cell::RefCell;
-use std::collections::HashSet;
+use std::collections::{HashSet, VecDeque};
 use std::sync::mpsc::{channel, Receiver};
 use std::ffi::c_void;
 use std::rc::Rc;
@@ -45,19 +45,29 @@ impl Glfw {
     pub fn window_hint(&mut self, _hint: WindowHint) {}
     pub fn create_window(&mut self, width: u32, height: u32, _title: &str, _mode: WindowMode) -> Result<(Window, Receiver<(f64, WindowEvent)>), JsValue> {
         let doc: Document = window().ok_or("no window")?.document().ok_or("no document")?;
-        // Use override canvas if provided; else expect a canvas with id "canvas"; or create one
+        // Use override canvas if provided; else expect a canvas with id "webglCanvas"; or create one
         let override_canvas = CANVAS_OVERRIDE.with(|ov| ov.borrow().clone());
         let canvas: HtmlCanvasElement = if let Some(c) = override_canvas {
             c
-        } else if let Some(el) = doc.get_element_by_id("canvas") {
+        } else if let Some(el) = doc.get_element_by_id("webglCanvas") {
             el.dyn_into::<HtmlCanvasElement>()?
         } else {
             let c: HtmlCanvasElement = doc.create_element("canvas")?.dyn_into()?;
             if let Some(body) = doc.body() { let _ = body.append_child(&c); }
             c
         };
-        canvas.set_width(width);
-        canvas.set_height(height);
+        
+        // Get the actual CSS display size of the canvas
+        let client_width = canvas.client_width() as u32;
+        let client_height = canvas.client_height() as u32;
+        
+        // Use CSS dimensions if they're set (non-zero), otherwise use requested dimensions
+        let actual_width = if client_width > 0 { client_width } else { width };
+        let actual_height = if client_height > 0 { client_height } else { height };
+        
+        // Set canvas internal resolution to match display size for 1:1 pixel mapping
+        canvas.set_width(actual_width);
+        canvas.set_height(actual_height);
         let (_tx, rx) = channel::<(f64, WindowEvent)>();
         Ok((Window { canvas, should_close: false, auto_close_on_swap: false, frame_callback: None }, rx))
     }
@@ -120,11 +130,11 @@ impl Window {
     }
     pub fn should_close(&self) -> bool { self.should_close }
     pub fn swap_buffers(&mut self) { 
-        /* WebGL presents implicitly */ 
-        // In continuous mode, we keep the window open; otherwise close after one frame
-        if !is_continuous_mode() {
-            self.should_close = true;
-        }
+        /* WebGL presents implicitly - no actual swap needed */
+        // In WASM, always exit the render loop after one frame
+        // JavaScript RAF will call the example function again for the next frame
+        // This prevents blocking the browser's event loop
+        self.should_close = true;
     }
     pub fn canvas(&self) -> &HtmlCanvasElement { &self.canvas }
     pub fn get_key(&self, key: Key) -> Action { key_state(key) }
@@ -154,15 +164,31 @@ thread_local! {
     static SCROLL_Y: RefCell<f64> = RefCell::new(0.0);
     static FRAMEBUFFER: RefCell<(i32,i32)> = RefCell::new((800, 600));
     static CANVAS_OVERRIDE: RefCell<Option<HtmlCanvasElement>> = RefCell::new(None);
+    static EVENT_QUEUE: RefCell<VecDeque<InputEvent>> = RefCell::new(VecDeque::with_capacity(20));
+    static AUTO_CONTINUOUS_ENABLED: RefCell<bool> = RefCell::new(false);
+}
+
+// Event queue types
+#[derive(Debug, Clone)]
+pub enum InputEvent {
+    KeyDown(String),
+    KeyUp(String),
+    MouseMove(f64, f64),
+    MouseDown(i32),
+    MouseUp(i32),
+    Scroll(f64),
 }
 
 pub fn set_key_down(key: Key) {
     PRESSED.with(|p| { p.borrow_mut().insert(key); });
+    maybe_auto_enable_continuous();
 }
 pub fn set_key_up(key: Key) {
     PRESSED.with(|p| { p.borrow_mut().remove(&key); });
+    maybe_auto_enable_continuous();
 }
 pub fn key_state(key: Key) -> Action {
+    maybe_auto_enable_continuous();
     PRESSED.with(|p| if p.borrow().contains(&key) { Action::Press } else { Action::Release })
 }
 
@@ -214,9 +240,60 @@ pub fn get_framebuffer_size() -> (i32,i32) {
     FRAMEBUFFER.with(|f| *f.borrow())
 }
 
-// Allow wrapper to specify which canvas element to use for the window
+/// Allow wrapper to specify which canvas element to use for the window
 pub fn set_canvas(canvas: HtmlCanvasElement) {
     CANVAS_OVERRIDE.with(|ov| { *ov.borrow_mut() = Some(canvas); });
+}
+
+// ===== Event Queue System =====
+
+/// Enqueue an input event (called from JavaScript)
+pub fn enqueue_event(event: InputEvent) {
+    EVENT_QUEUE.with(|queue| {
+        let mut q = queue.borrow_mut();
+        if q.len() < 20 {
+            q.push_back(event);
+        }
+    });
+}
+
+/// Poll and process all queued events (called by examples)
+/// This drains the event queue and updates input state
+pub fn poll_event_queue() {
+    EVENT_QUEUE.with(|queue| {
+        let mut q = queue.borrow_mut();
+        while let Some(event) = q.pop_front() {
+            match event {
+                InputEvent::KeyDown(code) => set_key_down_by_name(&code),
+                InputEvent::KeyUp(code) => set_key_up_by_name(&code),
+                InputEvent::MouseMove(x, y) => set_cursor_pos(x, y),
+                InputEvent::MouseDown(_button) => {
+                    // Could track mouse button state here if needed
+                }
+                InputEvent::MouseUp(_button) => {
+                    // Could track mouse button state here if needed
+                }
+                InputEvent::Scroll(delta_y) => add_scroll(delta_y),
+            }
+        }
+    });
+}
+
+/// Get current event queue length (for debugging)
+pub fn get_event_queue_length() -> usize {
+    EVENT_QUEUE.with(|queue| queue.borrow().len())
+}
+
+/// Auto-enable continuous mode on first interactive API call
+fn maybe_auto_enable_continuous() {
+    #[cfg(target_arch = "wasm32")]
+    AUTO_CONTINUOUS_ENABLED.with(|enabled| {
+        if !*enabled.borrow() {
+            *enabled.borrow_mut() = true;
+            set_continuous_mode(true);
+            web_sys::console::log_1(&"🔵 GLFW: Auto-enabled continuous mode (interactive API detected)".into());
+        }
+    });
 }
 
 // ===== Animation Frame Loop System =====
@@ -279,6 +356,16 @@ pub fn get_delta_time() -> f64 {
         let last = *t.borrow();
         if last == 0.0 { 0.016 } else { now - last } // Default to ~60fps if no previous time
     })
+}
+
+/// Get current time in seconds (WASM-only, no Glfw instance needed)
+pub fn get_time() -> f64 {
+    if let Some(win) = window() {
+        if let Some(perf) = win.performance() {
+            return perf.now() / 1000.0;
+        }
+    }
+    0.0
 }
 
 /// Internal: Update frame timing
@@ -372,4 +459,42 @@ where
     }
     
     Ok(())
+}
+
+/// Yield to the next animation frame (async/await version).
+/// This future resolves on the next RAF tick, allowing cooperative multitasking.
+///
+/// # Example
+/// ```rust,ignore
+/// async fn render_loop() {
+///     loop {
+///         // Draw one frame
+///         gl::Clear(gl::COLOR_BUFFER_BIT);
+///         
+///         // Yield to browser (present happens here)
+///         next_frame().await;
+///     }
+/// }
+/// ```
+#[cfg(target_arch = "wasm32")]
+pub async fn next_frame() {
+    use wasm_bindgen::JsCast;
+    use wasm_bindgen_futures::JsFuture;
+    use js_sys::Promise;
+    
+    let promise = Promise::new(&mut |resolve, _reject| {
+        if let Some(win) = window() {
+            let closure = Closure::once(Box::new(move || {
+                resolve.call0(&JsValue::NULL).unwrap();
+            }) as Box<dyn FnOnce()>);
+            
+            win.request_animation_frame(closure.as_ref().unchecked_ref())
+                .expect("Failed to request animation frame");
+            
+            closure.forget();
+        }
+    });
+    
+    update_frame_timing();
+    let _ = JsFuture::from(promise).await;
 }

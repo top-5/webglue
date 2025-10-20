@@ -6,6 +6,7 @@
 use glow::HasContext;
 use std::cell::RefCell;
 use slab::Slab;
+use std::collections::HashMap;
 
 pub use super::constants::*;
 pub use super::types::*;
@@ -19,6 +20,10 @@ struct GlState {
     shaders: Slab<glow::Shader>,
     textures: Slab<glow::Texture>,
     uniforms: Slab<glow::UniformLocation>,
+    // Caching for performance
+    shader_source_cache: HashMap<GLuint, String>,  // shader ID -> source code
+    compiled_shaders: HashMap<String, GLuint>,      // source code hash -> shader ID
+    texture_cache: HashMap<String, GLuint>,         // texture key -> texture ID
 }
 
 // Use thread_local for WASM (single-threaded)
@@ -37,6 +42,9 @@ pub unsafe fn init_with_context(context: glow::Context) {
             shaders: Slab::new(),
             textures: Slab::new(),
             uniforms: Slab::new(),
+            shader_source_cache: HashMap::new(),
+            compiled_shaders: HashMap::new(),
+            texture_cache: HashMap::new(),
         });
     });
 }
