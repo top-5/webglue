@@ -8,6 +8,19 @@
 // - key polling via callbacks (user wires DOM events)
 
 use wasm_bindgen::prelude::*;
+
+// Debug logging macro - only enabled with "debug-logging" feature
+#[cfg(all(target_arch = "wasm32", feature = "debug-logging"))]
+macro_rules! gl_log {
+    ($($arg:tt)*) => {
+        gl_log!($($arg)*);
+    };
+}
+
+#[cfg(not(all(target_arch = "wasm32", feature = "debug-logging")))]
+macro_rules! gl_log {
+    ($($arg:tt)*) => {};
+}
 use wasm_bindgen::JsCast;
 use web_sys::{window, Document, HtmlCanvasElement, Performance, WebGl2RenderingContext};
 use crate as gl;
@@ -291,7 +304,7 @@ fn maybe_auto_enable_continuous() {
         if !*enabled.borrow() {
             *enabled.borrow_mut() = true;
             set_continuous_mode(true);
-            web_sys::console::log_1(&"🔵 GLFW: Auto-enabled continuous mode (interactive API detected)".into());
+            gl_log!("🔵 GLFW: Auto-enabled continuous mode (interactive API detected)");
         }
     });
 }
@@ -328,7 +341,7 @@ thread_local! {
 pub fn set_continuous_mode(enabled: bool) {
     CONTINUOUS_MODE.with(|m| *m.borrow_mut() = enabled);
     #[cfg(target_arch = "wasm32")]
-    web_sys::console::log_1(&format!("🔵 GLFW: Continuous mode {}", if enabled { "enabled" } else { "disabled" }).into());
+    gl_log!("🔵 GLFW: Continuous mode {}", if enabled { "enabled" } else { "disabled" });
 }
 
 /// Check if continuous mode is enabled
@@ -446,7 +459,7 @@ where
         } else {
             // Stop the loop - closure will be dropped
             #[cfg(target_arch = "wasm32")]
-            web_sys::console::log_1(&"🔵 GLFW: Continuous loop stopped".into());
+            gl_log!("🔵 GLFW: Continuous loop stopped");
         }
     }));
     

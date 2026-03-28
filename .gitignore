@@ -4,11 +4,14 @@
 Cargo.lock
 **/*.rs.bk
 
-# WASM
+# WASM build output
 *.wasm
 pkg/
+demo/www/pkg
 **/*.wasm.d.ts
-**/*.js (for generated bindings)
+
+# Vite cache
+.vite/
 
 # Demo (Vite/Node)
 node_modules/
@@ -18,7 +21,26 @@ demo/webgl/target
 demo/webgl/pkg
 demo/test-results/
 demo/tests/package.json
+demo/tests/test-results/
 demo/playwright-report/
+
+# Test artifacts & screenshots
+demo/latest-test-result.png
+demo/page-structure.png
+
+# External submodule build artifacts
+external/learn-opengl-wasm/demo/
+external/learn-opengl-wasm/test-results/
+
+# Temporary refactor/batch scripts
+batch_refactor.ps1
+batch_refactor.py
+refactor_chapters_4_7.py
+Run.ps1
+mass_refactor.ps1
+
+# Backup files
+*.bak
 
 # IDE
 .vscode/
@@ -46,6 +68,7 @@ examples/pbr/
 demo/www/resources/textures/pbr/
 demo/www/images/earth.jpg
 demo/www/resources/objects/nanosuit/*.png
+demo/www/resources/objects/nanosuit/*.obj
 demo/www/resources/objects/planet/*.png
 examples/wood.png
 examples/metal.png

@@ -11,6 +11,19 @@ use std::collections::HashMap;
 pub use super::constants::*;
 pub use super::types::*;
 
+// Debug logging macro - only enabled with "debug-logging" feature
+#[cfg(all(target_arch = "wasm32", feature = "debug-logging"))]
+macro_rules! gl_log {
+    ($($arg:tt)*) => {
+        gl_log!($($arg)*);
+    };
+}
+
+#[cfg(not(all(target_arch = "wasm32", feature = "debug-logging")))]
+macro_rules! gl_log {
+    ($($arg:tt)*) => {};
+}
+
 // ===== Handle Registries =====
 struct GlState {
     context: glow::Context,
@@ -171,8 +184,7 @@ pub unsafe fn DeleteVertexArrays(n: GLsizei, arrays: *const GLuint) {
 }
 
 pub unsafe fn BindVertexArray(array: GLuint) {
-    #[cfg(target_arch = "wasm32")]
-    web_sys::console::log_1(&format!("🔵 GL::BindVertexArray({})", array).into());
+    gl_log!("🔵 GL::BindVertexArray({})", array);
     with_state!(state, {
         let native_vao = if array == 0 {
             None
@@ -254,13 +266,13 @@ pub unsafe fn ShaderSource(
                 let source_str = source_cstr.to_str().unwrap().to_string();
                 
                 #[cfg(target_arch = "wasm32")]
-                web_sys::console::log_1(&format!("🔵 GL::ShaderSource - Original:\n{}", source_str).into());
+                gl_log!("🔵 GL::ShaderSource - Original:\n{}", source_str);
                 
                 // Translate desktop GLSL to WebGL2 GLSL ES
                 let translated = translate_shader_to_webgl2(&source_str);
                 
                 #[cfg(target_arch = "wasm32")]
-                web_sys::console::log_1(&format!("🔵 GL::ShaderSource - Translated:\n{}", translated).into());
+                gl_log!("🔵 GL::ShaderSource - Translated:\n{}", translated);
                 
                 state.context.shader_source(*native_shader, &translated);
             }
@@ -347,7 +359,7 @@ fn translate_shader_to_webgl2(source: &str) -> String {
 
 pub unsafe fn CompileShader(shader: GLuint) {
     #[cfg(target_arch = "wasm32")]
-    web_sys::console::log_1(&format!("🔵 GL::CompileShader({})", shader).into());
+    gl_log!("🔵 GL::CompileShader({})", shader);
     with_state!(state, {
         if shader > 0 {
             if let Some(native_shader) = state.shaders.get((shader - 1) as usize) {
@@ -355,7 +367,7 @@ pub unsafe fn CompileShader(shader: GLuint) {
                 #[cfg(target_arch = "wasm32")]
                 {
                     let success = state.context.get_shader_compile_status(*native_shader);
-                    web_sys::console::log_1(&format!("  → Compile status: {}", success).into());
+                    gl_log!("  → Compile status: {}", success);
                     if !success {
                         let log = state.context.get_shader_info_log(*native_shader);
                         web_sys::console::error_1(&format!("  → Shader compile error: {}", log).into());
@@ -469,7 +481,7 @@ pub unsafe fn AttachShader(program: GLuint, shader: GLuint) {
 
 pub unsafe fn LinkProgram(program: GLuint) {
     #[cfg(target_arch = "wasm32")]
-    web_sys::console::log_1(&format!("🔵 GL::LinkProgram({})", program).into());
+    gl_log!("🔵 GL::LinkProgram({})", program);
     with_state!(state, {
         if program > 0 {
             if let Some(native_program) = state.programs.get((program - 1) as usize) {
@@ -477,7 +489,7 @@ pub unsafe fn LinkProgram(program: GLuint) {
                 #[cfg(target_arch = "wasm32")]
                 {
                     let success = state.context.get_program_link_status(*native_program);
-                    web_sys::console::log_1(&format!("  → Link status: {}", success).into());
+                    gl_log!("  → Link status: {}", success);
                     if !success {
                         let log = state.context.get_program_info_log(*native_program);
                         web_sys::console::error_1(&format!("  → Program link error: {}", log).into());
@@ -534,7 +546,7 @@ pub unsafe fn GetProgramInfoLog(
 
 pub unsafe fn UseProgram(program: GLuint) {
     #[cfg(target_arch = "wasm32")]
-    web_sys::console::log_1(&format!("🔵 GL::UseProgram({})", program).into());
+    gl_log!("🔵 GL::UseProgram({})", program);
     with_state!(state, {
         let native_program = if program == 0 {
             None
@@ -665,7 +677,7 @@ pub unsafe fn GetUniformBlockIndex(program: GLuint, uniform_block_name: *const G
     {
         let name_cstr = std::ffi::CStr::from_ptr(uniform_block_name);
         let name_str = name_cstr.to_str().unwrap_or("<invalid>");
-        web_sys::console::log_1(&format!("🔵 GL::GetUniformBlockIndex(program: {}, name: {})", program, name_str).into());
+        gl_log!("🔵 GL::GetUniformBlockIndex(program: {}, name: {})", program, name_str);
     }
     
     with_state!(state, {
@@ -676,12 +688,12 @@ pub unsafe fn GetUniformBlockIndex(program: GLuint, uniform_block_name: *const G
             match state.context.get_uniform_block_index(prog.clone(), name_str) {
                 Some(index) => {
                     #[cfg(target_arch = "wasm32")]
-                    web_sys::console::log_1(&format!("  → Block index: {}", index).into());
+                    gl_log!("  → Block index: {}", index);
                     index
                 }
                 None => {
                     #[cfg(target_arch = "wasm32")]
-                    web_sys::console::log_1(&"  → Block not found (returning INVALID_INDEX)".into());
+                    gl_log!("  → Block not found (returning INVALID_INDEX)");
                     crate::constants::INVALID_INDEX
                 }
             }
@@ -693,7 +705,7 @@ pub unsafe fn GetUniformBlockIndex(program: GLuint, uniform_block_name: *const G
 
 pub unsafe fn UniformBlockBinding(program: GLuint, uniform_block_index: GLuint, uniform_block_binding: GLuint) {
     #[cfg(target_arch = "wasm32")]
-    web_sys::console::log_1(&format!("🔵 GL::UniformBlockBinding(program: {}, index: {}, binding: {})", program, uniform_block_index, uniform_block_binding).into());
+    gl_log!("🔵 GL::UniformBlockBinding(program: {}, index: {}, binding: {})", program, uniform_block_index, uniform_block_binding);
     
     with_state!(state, {
         if let Some(prog) = state.programs.get((program - 1) as usize) {
@@ -851,7 +863,7 @@ pub unsafe fn PixelStorei(pname: GLenum, param: GLint) {
 
 pub unsafe fn Clear(mask: GLbitfield) {
     #[cfg(target_arch = "wasm32")]
-    web_sys::console::log_1(&format!("🔵 GL::Clear(mask: 0x{:x})", mask).into());
+    gl_log!("🔵 GL::Clear(mask: 0x{:x})", mask);
     with_state!(state, {
         state.context.clear(mask);
     });
@@ -859,7 +871,7 @@ pub unsafe fn Clear(mask: GLbitfield) {
 
 pub unsafe fn ClearColor(red: GLfloat, green: GLfloat, blue: GLfloat, alpha: GLfloat) {
     #[cfg(target_arch = "wasm32")]
-    web_sys::console::log_1(&format!("🔵 GL::ClearColor({}, {}, {}, {})", red, green, blue, alpha).into());
+    gl_log!("🔵 GL::ClearColor({}, {}, {}, {})", red, green, blue, alpha);
     with_state!(state, {
         state.context.clear_color(red, green, blue, alpha);
     });
@@ -867,7 +879,7 @@ pub unsafe fn ClearColor(red: GLfloat, green: GLfloat, blue: GLfloat, alpha: GLf
 
 pub unsafe fn DrawArrays(mode: GLenum, first: GLint, count: GLsizei) {
     #[cfg(target_arch = "wasm32")]
-    web_sys::console::log_1(&format!("🔵 GL::DrawArrays(mode: 0x{:x}, first: {}, count: {})", mode, first, count).into());
+    gl_log!("🔵 GL::DrawArrays(mode: 0x{:x}, first: {}, count: {})", mode, first, count);
     with_state!(state, {
         state.context.draw_arrays(mode, first, count);
     });
@@ -919,7 +931,7 @@ pub unsafe fn Disable(cap: GLenum) {
 
 pub unsafe fn DepthFunc(func: GLenum) {
     #[cfg(target_arch = "wasm32")]
-    web_sys::console::log_1(&format!("🔵 GL::DepthFunc(0x{:X})", func).into());
+    gl_log!("🔵 GL::DepthFunc(0x{:X})", func);
     with_state!(state, {
         state.context.depth_func(func);
     });
@@ -933,7 +945,7 @@ pub unsafe fn DepthMask(flag: GLboolean) {
 
 pub unsafe fn StencilFunc(func: GLenum, ref_: GLint, mask: GLuint) {
     #[cfg(target_arch = "wasm32")]
-    web_sys::console::log_1(&format!("🔵 GL::StencilFunc(0x{:X}, {}, 0x{:X})", func, ref_, mask).into());
+    gl_log!("🔵 GL::StencilFunc(0x{:X}, {}, 0x{:X})", func, ref_, mask);
     with_state!(state, {
         state.context.stencil_func(func, ref_, mask);
     });
@@ -941,7 +953,7 @@ pub unsafe fn StencilFunc(func: GLenum, ref_: GLint, mask: GLuint) {
 
 pub unsafe fn StencilOp(sfail: GLenum, dpfail: GLenum, dppass: GLenum) {
     #[cfg(target_arch = "wasm32")]
-    web_sys::console::log_1(&format!("🔵 GL::StencilOp(0x{:X}, 0x{:X}, 0x{:X})", sfail, dpfail, dppass).into());
+    gl_log!("🔵 GL::StencilOp(0x{:X}, 0x{:X}, 0x{:X})", sfail, dpfail, dppass);
     with_state!(state, {
         state.context.stencil_op(sfail, dpfail, dppass);
     });
@@ -949,7 +961,7 @@ pub unsafe fn StencilOp(sfail: GLenum, dpfail: GLenum, dppass: GLenum) {
 
 pub unsafe fn StencilMask(mask: GLuint) {
     #[cfg(target_arch = "wasm32")]
-    web_sys::console::log_1(&format!("🔵 GL::StencilMask(0x{:X})", mask).into());
+    gl_log!("🔵 GL::StencilMask(0x{:X})", mask);
     with_state!(state, {
         state.context.stencil_mask(mask);
     });
@@ -1079,6 +1091,16 @@ pub unsafe fn GenFramebuffers(n: GLsizei, framebuffers: *mut GLuint) {
     }
 }
 
+pub unsafe fn DeleteFramebuffers(n: GLsizei, framebuffers: *const GLuint) {
+    #[cfg(target_arch = "wasm32")]
+    web_sys::console::log_1(&format!("🔵 GL::DeleteFramebuffers(n: {}, framebuffers: {:?})", n, framebuffers).into());
+    // Stub: Would need framebuffer registry to track and delete
+    for i in 0..n {
+        let _id = *framebuffers.add(i as usize);
+        // Would delete the framebuffer with this ID
+    }
+}
+
 pub unsafe fn BindFramebuffer(_target: GLenum, _framebuffer: GLuint) {
     // Stub: FBOs not implemented yet
 }
@@ -1097,6 +1119,16 @@ pub unsafe fn GenRenderbuffers(n: GLsizei, renderbuffers: *mut GLuint) {
     // Stub: Would need renderbuffer registry
     for i in 0..n {
         *renderbuffers.add(i as usize) = 0;
+    }
+}
+
+pub unsafe fn DeleteRenderbuffers(n: GLsizei, renderbuffers: *const GLuint) {
+    #[cfg(target_arch = "wasm32")]
+    web_sys::console::log_1(&format!("🔵 GL::DeleteRenderbuffers(n: {}, renderbuffers: {:?})", n, renderbuffers).into());
+    // Stub: Would need renderbuffer registry to track and delete
+    for i in 0..n {
+        let _id = *renderbuffers.add(i as usize);
+        // Would delete the renderbuffer with this ID
     }
 }
 

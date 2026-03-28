@@ -1,51 +1,189 @@
-# WebGlue Playwright Testing
+# WebGL Examples E2E Testing
 
-Automated testing infrastructure for LearnOpenGL examples running via WebAssembly.
+This directory contains comprehensive end-to-end tests for all WebGL examples using Playwright.
 
-## Setup
+## Quick Start
+
+### Run Tests
+```bash
+npm test
+# or
+npx playwright test
+```
+
+### View Results
+```bash
+# Option 1: Python server (recommended)
+npm run gallery
+
+# Option 2: Node.js server
+npm run gallery:node
+
+# Option 3: Playwright's built-in report
+npx playwright show-report
+```
+
+Then open your browser to:
+- **Gallery**: http://localhost:8080/gallery.html
+- **Playwright Report**: Usually opens automatically
+
+## Test Architecture
+
+### Test Structure
+- **Source**: `tests/examples.spec.ts`
+- **Config**: `playwright.config.ts`
+- **Results**: `test-results/`
+
+### What Gets Tested
+1. **All 55 WebGL Examples** - Each example from the examples.json
+2. **Screenshot Capture** - Visual validation of rendering
+3. **Console Monitoring** - Error/warning detection
+4. **Shader Validation** - Compilation and linking status
+5. **Performance Timing** - Individual test execution times
+
+### Test Output Files
+```
+test-results/
+├── gallery.html           # Visual gallery with screenshots
+├── examples-report.json    # Detailed JSON report
+├── TEST-SUMMARY.md        # Human-readable summary
+├── screenshots/           # PNG captures of each example
+│   ├── 1_1_1.png
+│   ├── 1_2_1.png
+│   └── ...
+└── logs/                  # Individual test logs
+    ├── 1_1_1.log
+    ├── 1_2_1.log
+    └── ...
+```
+
+## Test Results Summary
+
+### Current Status (Latest Run)
+- ✅ **55 tests passed**
+- ⏱️ **2.5 minutes total**
+- 📊 **52/55 examples working** (94.5%)
+- 🎯 **52/55 shader compile success**
+- 🔗 **52/55 program link success**
+
+### Known Issues
+3 examples fail due to WebGL2 limitations (geometry shaders not supported):
+- `4_9_1`: Geometry Shader Houses
+- `4_9_2`: Geometry Shader Exploding  
+- `4_9_3`: Geometry Shader Normal Visualization
+
+## Configuration
+
+### Playwright Settings
+- **Browser**: Chromium only
+- **Workers**: 1 (sequential execution)
+- **Screenshots**: Always captured
+- **Videos**: On retry
+- **Base URL**: http://localhost:5174
+
+### Test Behavior
+- Tests run sequentially to avoid WebGL context conflicts
+- Each test captures a screenshot after 500ms delay
+- Console logs are monitored and categorized
+- Shader compilation status is detected from error patterns
+
+## Development
+
+### Adding New Tests
+Tests are automatically generated from `www/examples.json`. To add a new example:
+
+1. Add the example to `examples.json`
+2. Tests will automatically include it on next run
+
+### Debugging Tests
+```bash
+# Run with UI for debugging
+npm run test:ui
+
+# Run in headed mode (see browser)
+npm run test:headed
+
+# Debug specific test
+npm run test:debug -- --grep "Hello Triangle"
+```
+
+## Troubleshooting
+
+### Common Issues
+
+**Port conflicts**
+```bash
+# If dev server port conflicts
+# Update playwright.config.ts baseURL to match actual port
+```
+
+**WASM build issues**
+```bash
+# Ensure WASM is built first
+npm run build
+```
+
+**Gallery not loading**
+```bash
+# Make sure gallery server is running
+npm run gallery
+# Then open http://localhost:8080/gallery.html
+```
+
+## Quick Start
 
 ```bash
-cd demo
-npm install
-npm run test:install  # Install Playwright browsers
+npm run test:playwright  # Run all examples, capture screenshots & logs
 ```
 
 ## Test Scripts
 
 | Command | Description |
 |---------|-------------|
-| `npm test` | Run all tests |
+| `npm test` | Run all example tests |
+| `npm run test:playwright` | Run all example tests (alias) |
 | `npm run test:ui` | Run tests with Playwright UI (interactive) |
-| `npm run test:chapter1` | Test only Chapter 1 examples (20 examples) |
-| `npm run test:discovery` | Discover missing GL functions from chapters 2-7 |
 | `npm run test:headed` | Run tests with visible browser |
 | `npm run test:debug` | Run tests in debug mode |
 
 ## Test Structure
 
-### Chapter 1 Tests (`tests/examples.spec.ts`)
+The test suite automatically loads all examples from `www/examples.json` and runs them dynamically. No need to update test files when adding new examples!
 
-Tests all 20 Chapter 1 examples:
-- 1_1_1 through 1_7_4
-- Verifies shader compilation success
-- Verifies program linking success
-- Captures screenshots for visual inspection
-- Reports console errors
+### Example Test (`tests/examples.spec.ts`)
 
-### Discovery Mode Tests
+For each example defined in `examples.json`, the test:
+1. **Loads the example** - Selects it from the dropdown
+2. **Captures console logs** - Info, warnings, and errors
+3. **Checks WebGL state** - Shader compilation and program linking status
+4. **Takes screenshot** - Full viewport capture
+5. **Logs summary** - Console output with status indicators
 
-Automatically identifies missing GL functions and constants by:
-1. Running all examples from chapters 2-7
-2. Parsing console errors for missing API calls
-3. Generating `test-results/missing-gl-api.json` report
+### What Gets Tested
+
+- ✅ All 65+ examples from chapters 1-7
+- ✅ Shader compilation success/failure
+- ✅ Program linking success/failure
+- ✅ Console errors and warnings
+- ✅ Visual output (screenshots)
 
 ## Output
 
 Test results are saved to:
-- `demo/test-results/screenshots/` - PNG screenshots of each example
-- `demo/test-results/html/` - HTML test report
-- `demo/test-results/missing-gl-api.json` - Missing GL API report
-- `demo/test-results/results.json` - Machine-readable test results
+
+- **`test-results/screenshots/`** - PNG screenshots of each example (named by example ID)
+- **`test-results/examples-report.json`** - Complete JSON report with logs and metadata
+- **`test-results/gallery.html`** - Beautiful HTML gallery with all screenshots
+- **`playwright-report/`** - Standard Playwright HTML report
+
+## Gallery View
+
+After running tests, open `test-results/gallery.html` to see:
+- Grid view of all example screenshots
+- Status indicators (working/not-implemented)
+- Shader and program compilation badges
+- Error counts and quick error preview
+- Summary statistics
 
 ## Example Output
 

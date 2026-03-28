@@ -8,6 +8,85 @@ use std::cell::RefCell;
 use webglue as gl;
 use learn_opengl_rs as lo;
 
+// Import JavaScript drainEvents function from global scope
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(js_namespace = window, js_name = drainEvents)]
+    fn drain_events_js() -> js_sys::Array;
+}
+
+/// Process all queued input events from JavaScript
+/// This drains the JavaScript event queue and updates the Rust glfw state
+#[wasm_bindgen]
+pub fn process_events() {
+    let events = drain_events_js();
+    
+    for i in 0..events.length() {
+        let event = events.get(i);
+        if let Ok(event_obj) = event.dyn_into::<js_sys::Object>() {
+            let event_type = js_sys::Reflect::get(&event_obj, &"type".into())
+                .ok()
+                .and_then(|v| v.as_string())
+                .unwrap_or_default();
+            
+            match event_type.as_str() {
+                "keydown" => {
+                    if let Ok(data) = js_sys::Reflect::get(&event_obj, &"data".into()) {
+                        if let Ok(data_obj) = data.dyn_into::<js_sys::Object>() {
+                            if let Ok(code) = js_sys::Reflect::get(&data_obj, &"code".into()) {
+                                if let Some(code_str) = code.as_string() {
+                                    gl::glfw::enqueue_event(gl::glfw::InputEvent::KeyDown(code_str));
+                                }
+                            }
+                        }
+                    }
+                }
+                "keyup" => {
+                    if let Ok(data) = js_sys::Reflect::get(&event_obj, &"data".into()) {
+                        if let Ok(data_obj) = data.dyn_into::<js_sys::Object>() {
+                            if let Ok(code) = js_sys::Reflect::get(&data_obj, &"code".into()) {
+                                if let Some(code_str) = code.as_string() {
+                                    gl::glfw::enqueue_event(gl::glfw::InputEvent::KeyUp(code_str));
+                                }
+                            }
+                        }
+                    }
+                }
+                "mousemove" => {
+                    if let Ok(data) = js_sys::Reflect::get(&event_obj, &"data".into()) {
+                        if let Ok(data_obj) = data.dyn_into::<js_sys::Object>() {
+                            let x = js_sys::Reflect::get(&data_obj, &"x".into())
+                                .ok()
+                                .and_then(|v| v.as_f64())
+                                .unwrap_or(0.0);
+                            let y = js_sys::Reflect::get(&data_obj, &"y".into())
+                                .ok()
+                                .and_then(|v| v.as_f64())
+                                .unwrap_or(0.0);
+                            gl::glfw::enqueue_event(gl::glfw::InputEvent::MouseMove(x, y));
+                        }
+                    }
+                }
+                "scroll" => {
+                    if let Ok(data) = js_sys::Reflect::get(&event_obj, &"data".into()) {
+                        if let Ok(data_obj) = data.dyn_into::<js_sys::Object>() {
+                            let delta_y = js_sys::Reflect::get(&data_obj, &"deltaY".into())
+                                .ok()
+                                .and_then(|v| v.as_f64())
+                                .unwrap_or(0.0);
+                            gl::glfw::enqueue_event(gl::glfw::InputEvent::Scroll(delta_y));
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    
+    // Now process the queued events into glfw state
+    gl::glfw::poll_event_queue();
+}
+
 // Track the currently loaded example to avoid re-initialization
 thread_local! {
     static CURRENT_EXAMPLE: RefCell<Option<String>> = RefCell::new(None);
@@ -18,7 +97,25 @@ thread_local! {
 pub fn reset_example() {
     CURRENT_EXAMPLE.with(|c| *c.borrow_mut() = None);
     // Call reset functions for all examples with state
-    lo::_1_getting_started::reset_7_1();
+    unsafe {
+        lo::_1_getting_started::reset_2_1();
+        lo::_1_getting_started::reset_2_2();
+        lo::_1_getting_started::reset_2_3();
+        lo::_1_getting_started::reset_7_1();
+        lo::_1_getting_started::reset_7_2();
+        lo::_1_getting_started::reset_7_4();
+        lo::_2_lighting::reset_2_1();
+        lo::_2_lighting::reset_2_2_1();
+        lo::_2_lighting::reset_2_2_2();
+        lo::_2_lighting::reset_2_3_1();
+        lo::_2_lighting::reset_2_4_1();
+        lo::_2_lighting::reset_2_4_2();
+        lo::_2_lighting::reset_2_5_1();
+        lo::_2_lighting::reset_2_5_2();
+        lo::_2_lighting::reset_2_5_3();
+        lo::_2_lighting::reset_2_5_4();
+        lo::_2_lighting::reset_2_6();
+    }
     web_sys::console::log_1(&"🔄 Example reset - will reinitialize on next run".into());
 }
 

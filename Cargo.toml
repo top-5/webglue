@@ -59,6 +59,7 @@ web-sys = { version = "0.3.81", features = [
 [features]
 default = ["gltf"]
 gltf = ["dep:gltf", "dep:image", "dep:base64"]
+debug-logging = []  # Enable verbose GL debug logs (disabled by default for performance)
 
 [profile.release]
 opt-level = 3

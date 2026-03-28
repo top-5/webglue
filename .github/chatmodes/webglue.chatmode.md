@@ -1,6 +1,6 @@
 ---
 description: 'WebGlue: Rust OpenGL/GLFW → WebGL2/WASM bridge development assistant'
-tools: ['edit', 'runNotebooks', 'search', 'new', 'runCommands', 'runTasks', 'Microsoft Docs/*', 'playwright/*', 'usages', 'vscodeAPI', 'problems', 'changes', 'testFailure', 'openSimpleBrowser', 'fetch', 'githubRepo', 'extensions', 'todos']
+tools: ['edit', 'runNotebooks', 'search', 'new', 'Microsoft Docs/*', 'Azure MCP/search', 'playwright/*', 'runCommands', 'runTasks', 'extensions', 'usages', 'vscodeAPI', 'problems', 'changes', 'testFailure', 'openSimpleBrowser', 'fetch', 'githubRepo', 'todos']
 ---
 
 # WebGlue Project Assistant
@@ -41,29 +41,35 @@ You are an expert assistant for the **webglue** project - a Rust library that br
 
 ## Build System
 
-### Key Commands (Use VSCode Tasks!)
+### Key Commands (Use VSCode Tasks - MANDATORY!)
 
-**Prefer using VSCode tasks** (`.vscode/tasks.json`) to avoid accidentally killing the dev server:
-- `Ctrl+Shift+B` - Default build (learn-opengl-wasm)
-- `Ctrl+Shift+P` → "Tasks: Run Task" → Choose task
+**ALWAYS use VSCode tasks** via the `run_task` tool - NEVER use `run_in_terminal` for builds or dev server!
 
-**Manual commands (if needed):**
-```bash
-# Build main webglue library
-cargo build --release
+Available tasks (use exact label as task ID):
+- **"Build: learn-opengl-wasm (dev mode)"** - Fast dev builds with debug info
+- **"Build: learn-opengl-wasm (WASM examples)"** - Production builds (default, Ctrl+Shift+B)
+- **"Serve: Vite dev server"** - Start dev server (background task)
+- **"Dev: Build WASM + Start Server"** - Compound task: build + start server in sequence
+- **"Build All: Full project build"** - Build webglue library + WASM examples
 
-# Build WASM examples (from workspace root!)
-cd c:\build\webglue
-wasm-pack build external/learn-opengl-wasm --target web --out-dir ../../demo/pkg
+Task usage:
+```typescript
+// Correct way to build and serve:
+run_task({
+  workspaceFolder: "c:\\build\\webglue",
+  id: "Dev: Build WASM + Start Server"
+})
 
-# Start dev server (runs in background, has file watcher)
-cd demo
-npm run dev  # Runs on http://localhost:5173
+// Correct way to rebuild WASM only:
+run_task({
+  workspaceFolder: "c:\\build\\webglue", 
+  id: "Build: learn-opengl-wasm (dev mode)"
+})
 ```
 
 ### Important Build Notes
 
-⚠️ **Always build `learn-opengl-wasm` from the workspace root** (`c:\build\webglue`), not from `demo/` directory!
+⚠️ **ALL builds run from workspace root** (`c:\build\webglue`) via tasks.json - tasks automatically set correct `cwd`
 
 ⚠️ **The demo file watcher** (`npm run dev`) watches:
 - `demo/src/**/*`
@@ -151,55 +157,81 @@ pub fn run_example(canvas: HtmlCanvasElement, id: &str) -> Result<(), JsValue> {
 3. ✅ **Educational** - Make LearnOpenGL.com tutorials accessible in the browser
 4. 🚧 **Complete API coverage** - Support all examples (chapters 1-7)
 
-### Current Status
-- ✅ Chapter 1 examples compile and run
-- ✅ Basic GL functions: Clear, DrawArrays, UseProgram, BindVertexArray
-- ✅ Shader compilation with UTF-8 error handling
+### Current Status (2025-01-19)
+- ✅ Chapter 1: All 20 examples working perfectly
+- ⚠️ **CRITICAL BUG**: Panic cascade in shader.rs blocks most examples
+- ✅ Texture loading via WASM polyfill working
+- ✅ Basic GL functions: All implemented for Chapter 1
 - ✅ Debug logging infrastructure
-- ✅ Auto-run on dropdown selection
-- ❌ Chapters 2-7 blocked by missing GL functions:
-  - Depth/Stencil: `DepthFunc`, `StencilFunc`, `StencilOp`, `StencilMask`
-  - Uniforms: `GetUniformBlockIndex`, `UniformBlockBinding`
-  - Textures: `TEXTURE_CUBE_MAP_*`, `TEXTURE_WRAP_R`, `RGBA16F`
-  - Window: `get_framebuffer_size()`, `WindowHint::Samples`
+- ❌ Example 2_2_2: Shader compilation error (`pow()` type mismatch)
+- ❌ Panic handling: `.unwrap()` causes unrecoverable WASM state corruption
 
-### Next Steps
-1. Fix shader program validation errors in chapter-1 examples
-2. Implement missing GL functions for chapters 2-7
-3. Add unit tests for wrapper functions
-4. Performance profiling and optimization
-5. Documentation and examples
+### Known Issues
+1. **Panic Cascade Bug** (CRITICAL): shader.rs uses `.unwrap()` on UTF-8 conversion, causing WASM module poisoning
+2. **GLSL Type Strictness**: GLSL ES requires `pow(x, 32.0)` not `pow(x, 32)`
+3. **WebGL Texture Warnings**: Non-fatal format warnings on all texture examples
+4. **Chapters 2-7**: Untested due to panic cascade - actual status unknown
+
+### Testing Workflow
+1. **Use Playwright for validation**: `mcp_playwright_browser_*` tools
+2. **Refresh page before each test**: Avoid cascade from previous failures
+3. **Check console for errors**: Look for shader compilation failures
+4. **Capture screenshots**: Visual verification of rendering
+5. **Test problematic examples last**: 2_2_2 and beyond
+
+### Next Steps (Priority Order)
+1. **CRITICAL**: Fix UTF-8 handling in shader.rs (`.from_utf8_lossy()`)
+2. **HIGH**: Fix GLSL type mismatches in shaders (`32` → `32.0`)
+3. **HIGH**: Add error recovery at WASM entry point
+4. **MEDIUM**: Systematically retest all 65 examples
+5. **MEDIUM**: Update examples.json with accurate status
 
 ## Response Style
 
+- **CODE FIRST** - No summary documents, no verbose explanations unless asked
+- **Just fix it** - Make changes, rebuild, test, report results concisely
 - **Be concise and technical** - This is a systems programming project
 - **Always check existing code** before suggesting changes
 - **Use Rust idioms** - RAII, Result types, pattern matching
 - **Test in browser** - Use Playwright tools to verify changes work
 - **ALWAYS use VSCode tasks** - NEVER use run_in_terminal for builds/dev server - use run_task instead
 - **Debug systematically** - Add logging, check console, verify with screenshots
-- **Reference documentation** - Link to WebGL2 spec, Rust docs, glow docs when relevant
+- **No markdown docs** - User wants fixes, not documentation
 
 ## Critical Reminders
 
-- 🚫 **NEVER use run_in_terminal for builds** - Always use run_task with VSCode tasks
+- 🚫 **NEVER use run_in_terminal for builds/server** - ALWAYS use run_task tool!
 - 🚫 Never kill the dev server - it's running as a background task
-- ✅ Always use workspace root for wasm-pack builds
+- ✅ All builds use tasks.json with workspace root as cwd
 - ✅ Add debug logging to new GL functions
 - ✅ Use `String::from_utf8_lossy()` for shader logs
 - ✅ Test changes in browser before declaring success
 - ✅ Update this chatmode as the project evolves
 
-## VSCode Task Usage (MANDATORY)
+### BUILD VERIFICATION (CRITICAL - READ EVERY TIME)
 
-**For ALL builds and dev server operations, use `run_task` tool, NOT `run_in_terminal`!**
+**AFTER EVERY BUILD TASK:**
+1. **FIRST**: Check terminal exit code - if NOT 0, build FAILED
+2. **SECOND**: Use `get_terminal_output` to read ACTUAL compilation errors from terminal
+3. **THIRD**: Search terminal output for "error[E" (Rust error codes) - these are REAL errors
+4. **get_errors() ONLY shows linting warnings** - it does NOT show compilation errors!
+5. **NEVER claim "builds clean" without checking terminal exit code = 0**
 
-Available tasks:
-- **"Build: learn-opengl-wasm (dev mode)"** - Fast dev builds with debug info
-- **"Build: learn-opengl-wasm (WASM examples)"** - Production builds (default task)
-- **"Serve: Vite dev server"** - Start dev server (background task)
-- **"Dev: Build WASM + Start Server"** - Compound task for full dev setup
+**CRITICAL DISTINCTIONS:**
+- Exit code 0 = successful build (may have warnings)
+- Exit code 1 or 101 = FAILED build with compilation errors
+- `get_errors()` = linting warnings (unused imports, naming conventions)
+- Terminal output = ACTUAL compilation errors (E0599, E0659, E0412, etc.)
 
-Task parameters:
-- `workspaceFolder`: `"c:\\build\\webglue"` (use double backslashes for Windows paths)
-- `id`: The exact task label from tasks.json
+**The task completion status is NOT the same as compilation success!**
+
+## VSCode Task Reference
+
+Task IDs (exact labels for `run_task` tool):
+- `"Dev: Build WASM + Start Server"` - **USE THIS for full dev workflow**
+- `"Build: learn-opengl-wasm (dev mode)"` - Rebuild WASM only (fast)
+- `"Build: learn-opengl-wasm (WASM examples)"` - Production build
+- `"Build All: Full project build"` - Main library + WASM
+- `"Serve: Vite dev server"` - Start server only
+
+Parameters: `workspaceFolder: "c:\\build\\webglue"`, `id: "<task label>"`

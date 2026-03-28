@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import fs from 'node:fs';
 import path from 'node:path';
 
 // Vite config for the webgl module
@@ -22,14 +23,52 @@ function wasmHotReload() {
   } as const;
 }
 
+// Dev convenience: map /pkg/* to the external build output when local pkg is missing
+function serveExternalPkg() {
+  const rootWWW = path.resolve(__dirname, 'www');
+  const localPkgDir = path.resolve(rootWWW, 'pkg');
+  const fallbackPkgDir = path.resolve(__dirname, 'pkg'); // wasm-pack output target from external crate
+  return {
+    name: 'serve-external-pkg',
+    configureServer(server: any) {
+      server.middlewares.use((req: any, res: any, next: any) => {
+        if (!req.url) return next();
+        if (!req.url.startsWith('/pkg/')) return next();
+
+        // Try local first
+        const localPath = path.join(localPkgDir, req.url.substring('/pkg/'.length));
+  if (fs.existsSync(localPath)) return next();
+
+        // Fallback to demo/pkg (wasm-pack build output)
+        const fallbackPath = path.join(fallbackPkgDir, req.url.substring('/pkg/'.length));
+        if (fs.existsSync(fallbackPath)) {
+          server.transformIndexHtml; // no-op to keep types happy
+          res.setHeader('Cache-Control', 'no-cache');
+          if (fallbackPath.endsWith('.wasm')) {
+            res.setHeader('Content-Type', 'application/wasm');
+          }
+          fs.createReadStream(fallbackPath).pipe(res);
+          return;
+        }
+        next();
+      });
+    },
+  } as const;
+}
+
 export default defineConfig({
   root: path.resolve(__dirname, 'www'),
   server: {
     open: true,
     fs: {
       // Allow serving files from one level up to reach ../pkg
-      allow: [path.resolve(__dirname, '..'), path.resolve(__dirname)],
+      allow: [
+        path.resolve(__dirname),
+        path.resolve(__dirname, '..'),
+        // Also allow project root for fallback WASM path (../../external/learn-opengl-wasm/demo/pkg)
+        path.resolve(__dirname, '..', '..'),
+      ],
     },
   },
-  plugins: [wasmHotReload()],
+  plugins: [wasmHotReload(), serveExternalPkg()],
 });

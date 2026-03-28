@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebGlue Demo - Learn OpenGL + Custom Examples</title>
+    <link rel="icon" href="data:,">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 30px;
+            max-width: 900px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .canvas-wrapper {
+            background: #1a1a2e;
+            border-radius: 8px;
+            overflow: hidden;
+            margin: 20px 0;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.5);
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+
+        .info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .info-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .info-card h3 {
+            font-size: 12px;
+            color: #666;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+
+        .info-card p {
+            font-size: 18px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .loading::after {
+            content: '...';
+            animation: dots 1.5s steps(4, end) infinite;
+        }
+
+        @keyframes dots {
+            0%, 20% { content: '.'; }
+            40% { content: '..'; }
+            60%, 100% { content: '...'; }
+        }
+
+        .error {
+            background: #fee;
+            border: 1px solid #fcc;
+            border-radius: 8px;
+            padding: 20px;
+            color: #c00;
+            margin: 20px 0;
+        }
+
+        .controls {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .demo-switcher {
+            display: flex;
+            gap: 5px;
+            background: #f0f0f0;
+            padding: 4px;
+            border-radius: 6px;
+        }
+
+        .demo-switcher button {
+            padding: 8px 16px;
+            font-size: 13px;
+            background: transparent;
+            border-radius: 4px;
+        }
+
+        .demo-switcher button.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .demo-switcher button:not(.active) {
+            background: transparent;
+            color: #666;
+        }
+
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background: #5568d3;
+        }
+
+        button:active {
+            transform: translateY(1px);
+        }
+
+        select {
+            padding: 8px 12px;
+            min-width: 250px;
+            border-radius: 6px;
+            border: 1px solid #ddd;
+            font-size: 14px;
+        }
+
+        label {
+            padding: 8px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🦀 WebGlue Demo</h1>
+        <p class="subtitle">Portable Rust OpenGL → WebAssembly</p>
+
+        <div id="loading" class="loading">Loading WebAssembly module</div>
+        <div id="error" style="display: none;" class="error"></div>
+
+        <div class="canvas-wrapper" id="canvasWrapper" style="display: none;">
+            <canvas id="webglCanvas" width="800" height="600"></canvas>
+        </div>
+
+        <div class="info">
+            <div class="info-card">
+                <h3>Backend</h3>
+                <p id="backend">WebGL2</p>
+            </div>
+            <div class="info-card">
+                <h3>Language</h3>
+                <p>Rust → WASM</p>
+            </div>
+            <div class="info-card">
+                <h3>Sample</h3>
+                <p id="sampleName">Loading...</p>
+            </div>
+            <div class="info-card">
+                <h3>Queue</h3>
+                <p id="queueLength">0</p>
+            </div>
+        </div>
+
+        <div class="controls hidden" id="controls">
+            <div class="demo-switcher">
+                <button id="btnBookExamples" class="active" onclick="switchDemo('book')">📚 Book Examples</button>
+                <button id="btnOtherExamples" onclick="switchDemo('other')">🎨 Other Examples</button>
+            </div>
+            
+            <select id="exampleSelect"></select>
+            
+            <label>
+                <input type="checkbox" id="continuousMode" style="cursor: pointer;">
+                <span>🔄 60fps Mode</span>
+            </label>
+            
+            <button onclick="location.reload()">🔄 Restart</button>
+            <button onclick="toggleFullscreen()">⛶ Fullscreen</button>
+        </div>
+    </div>
+
+    <script type="module">
+        // Import event queue system
+        import { startEventCapture, drainEvents, getQueueLength } from './src/eventQueue.ts';
+        
+        // Load the wasm packages
+        import init, { list_examples, run_example, set_continuous_rendering } from '../pkg/learn_opengl_wasm.js';
+
+        let currentDemo = 'book'; // 'book' or 'other'
+        let examplesManifest = null;
+        let animationFrameId = null;
+        let isContinuous = false;
+        let eventQueueMonitor = null;
+
+        // Load examples manifest
+        async function loadExamplesManifest() {
+            try {
+                const response = await fetch('examples.json');
+                examplesManifest = await response.json();
+                console.log(`✅ Loaded examples manifest: ${examplesManifest.metadata.totalExamples} examples`);
+                return examplesManifest;
+            } catch (e) {
+                console.warn('Failed to load examples.json, falling back to simple list:', e);
+                return null;
+            }
+        }
+
+        function switchDemo(demoType) {
+            currentDemo = demoType;
+            
+            // Update button states
+            document.getElementById('btnBookExamples').classList.toggle('active', demoType === 'book');
+            document.getElementById('btnOtherExamples').classList.toggle('active', demoType === 'other');
+            
+            // Repopulate dropdown
+            populateExampleDropdown();
+            
+            // Run first example
+            runSelected();
+        }
+
+        function populateExampleDropdown() {
+            const select = document.getElementById('exampleSelect');
+            select.innerHTML = ''; // Clear existing options
+
+            if (currentDemo === 'book') {
+                // Book examples from manifest
+                if (examplesManifest) {
+                    for (const chapter of examplesManifest.chapters) {
+                        const optgroup = document.createElement('optgroup');
+                        optgroup.label = `Chapter ${chapter.id}: ${chapter.name}`;
+                        
+                        for (const example of chapter.examples) {
+                            const opt = document.createElement('option');
+                            opt.value = example.id;
+                            
+                            let label = `${example.id} - ${example.name}`;
+                            if (example.status === 'working') {
+                                label += ' ✅';
+                            } else if (example.status === 'not-implemented') {
+                                label += ' ⚠️';
+                                opt.disabled = true;
+                                opt.title = example.notes || 'Not implemented';
+                            }
+                            
+                            opt.textContent = label;
+                            optgroup.appendChild(opt);
+                        }
+                        
+                        select.appendChild(optgroup);
+                    }
+                    select.value = '1_2_1';
+                } else {
+                    // Fallback: simple list
+                    const ids = list_examples();
+                    const sorted = [...ids].map(String).sort((a,b) => a.localeCompare(b, undefined, { numeric: true }));
+                    for (const id of sorted) {
+                        const opt = document.createElement('option');
+                        opt.value = id;
+                        opt.textContent = id;
+                        select.appendChild(opt);
+                    }
+                    if (sorted.length > 0) select.value = sorted[0];
+                }
+            } else {
+                // Other examples (custom demos)
+                const customExamples = [
+                    { id: 'cube', name: 'Rotating Cube' },
+                    { id: 'cylinder', name: 'Cylinder' },
+                    { id: 'tetrahedron', name: 'Tetrahedron' }
+                ];
+                
+                for (const example of customExamples) {
+                    const opt = document.createElement('option');
+                    opt.value = example.id;
+                    opt.textContent = example.name;
+                    select.appendChild(opt);
+                }
+                select.value = 'cube';
+            }
+        }
+
+        function stopContinuousRendering() {
+            if (animationFrameId !== null) {
+                cancelAnimationFrame(animationFrameId);
+                animationFrameId = null;
+                console.log('🛑 Stopped continuous rendering');
+            }
+            if (eventQueueMonitor !== null) {
+                clearInterval(eventQueueMonitor);
+                eventQueueMonitor = null;
+            }
+        }
+
+        async function runSelectedContinuous() {
+            const select = document.getElementById('exampleSelect');
+            const id = select.value;
+            const canvas = document.getElementById('webglCanvas');
+            
+            const renderFrame = async () => {
+                try {
+                    // Process queued events before rendering
+                    if (typeof glwf_poll_events !== 'undefined') {
+                        glwf_poll_events();
+                    }
+                    
+                    await run_example(canvas, id);
+                    
+                    if (isContinuous) {
+                        animationFrameId = requestAnimationFrame(renderFrame);
+                    }
+                } catch (e) {
+                    console.error('Example failed:', e);
+                    const err = document.getElementById('error');
+                    err.textContent = `Example ${id} failed: ${e?.message || e}`;
+                    err.style.display = 'block';
+                    stopContinuousRendering();
+                }
+            };
+            
+            animationFrameId = requestAnimationFrame(renderFrame);
+            
+            // Monitor event queue length
+            eventQueueMonitor = setInterval(() => {
+                const queueLen = getQueueLength();
+                document.getElementById('queueLength').textContent = queueLen;
+                
+                if (typeof glwf_get_queue_length !== 'undefined') {
+                    const rustQueueLen = glwf_get_queue_length();
+                    if (rustQueueLen > 0) {
+                        console.log(`📊 Rust queue: ${rustQueueLen} events`);
+                    }
+                }
+            }, 100);
+        }
+
+        async function runSelected() {
+            const select = document.getElementById('exampleSelect');
+            const id = select.value;
+            const canvas = document.getElementById('webglCanvas');
+            
+            document.getElementById('sampleName').textContent = id;
+            
+            // Stop any previous continuous rendering
+            stopContinuousRendering();
+            
+            try {
+                // Clear error box
+                const err = document.getElementById('error');
+                err.style.display = 'none';
+                err.textContent = '';
+                
+                // Check continuous mode checkbox
+                const continuousCheckbox = document.getElementById('continuousMode');
+                isContinuous = continuousCheckbox ? continuousCheckbox.checked : false;
+                
+                if (typeof set_continuous_rendering !== 'undefined') {
+                    set_continuous_rendering(isContinuous);
+                }
+                
+                if (isContinuous) {
+                    console.log('🔄 Starting continuous rendering at 60fps');
+                    await runSelectedContinuous();
+                } else {
+                    // Single frame render
+                    await run_example(canvas, id);
+                }
+            } catch (e) {
+                console.error('Example failed:', e);
+                const err = document.getElementById('error');
+                err.textContent = `Example ${id} failed: ${e?.message || e}`;
+                err.style.display = 'block';
+            }
+        }
+
+        async function run() {
+            try {
+                // Load manifest first
+                await loadExamplesManifest();
+                
+                // Initialize WASM
+                await init();
+
+                // Hide loading
+                document.getElementById('loading').style.display = 'none';
+
+                // Show canvas and controls
+                document.getElementById('canvasWrapper').style.display = 'block';
+                document.getElementById('controls').classList.remove('hidden');
+
+                // Get canvas and start event capture
+                const canvas = document.getElementById('webglCanvas');
+                
+                // Start event queue capture system
+                startEventCapture(canvas);
+                console.log('✅ Event queue system started');
+                
+                // Attach legacy event listeners for backward compatibility
+                try {
+                    if (typeof glwf_attach_default_event_listeners !== 'undefined') {
+                        glwf_attach_default_event_listeners('webglCanvas');
+                    }
+                } catch (e) {
+                    console.warn('Failed to attach legacy input listeners:', e);
+                }
+
+                // Populate dropdown with book examples by default
+                populateExampleDropdown();
+
+                // Auto-run when dropdown selection changes
+                const select = document.getElementById('exampleSelect');
+                select.addEventListener('change', runSelected);
+
+                // Add listener for continuous mode checkbox
+                const continuousCheckbox = document.getElementById('continuousMode');
+                if (continuousCheckbox) {
+                    continuousCheckbox.addEventListener('change', runSelected);
+                }
+
+                // Run the default example
+                await runSelected();
+
+                console.log('✅ WASM initialized; examples ready to run');
+
+            } catch (err) {
+                console.error('❌ Failed to initialize renderer:', err);
+                document.getElementById('loading').style.display = 'none';
+                const errorDiv = document.getElementById('error');
+                errorDiv.textContent = `Failed to initialize: ${err.message || err}`;
+                errorDiv.style.display = 'block';
+            }
+        }
+
+        function toggleFullscreen() {
+            const canvas = document.getElementById('webglCanvas');
+            if (!document.fullscreenElement) {
+                canvas.requestFullscreen();
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        // Make functions globally available
+        window.toggleFullscreen = toggleFullscreen;
+        window.switchDemo = switchDemo;
+
+        // Start when DOM is ready
+        run();
+    </script>
+</body>
+</html>

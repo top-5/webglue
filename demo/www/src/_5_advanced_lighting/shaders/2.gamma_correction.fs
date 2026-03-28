@@ -1,11 +1,10 @@
 #version 330 core
 out vec4 FragColor;
 
-in VS_OUT {
-    vec3 FragPos;
-    vec3 Normal;
-    vec2 TexCoords;
-} fs_in;
+// Flattened from interface block for WebGL2/GLSL ES 3.00 compatibility
+in vec3 FragPos;
+in vec3 Normal;
+in vec2 TexCoords;
 
 uniform sampler2D floorTexture;
 
@@ -40,10 +39,10 @@ vec3 BlinnPhong(vec3 normal, vec3 fragPos, vec3 lightPos, vec3 lightColor)
 
 void main()
 {
-    vec3 color = texture(floorTexture, fs_in.TexCoords).rgb;
+    vec3 color = texture(floorTexture, TexCoords).rgb;
     vec3 lighting = vec3(0.0);
     for(int i = 0; i < 4; ++i)
-        lighting += BlinnPhong(normalize(fs_in.Normal), fs_in.FragPos, lightPositions[i], lightColors[i]);
+        lighting += BlinnPhong(normalize(Normal), FragPos, lightPositions[i], lightColors[i]);
     color *= lighting;
     if(gamma)
         color = pow(color, vec3(1.0/2.2));

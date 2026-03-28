@@ -2,7 +2,7 @@
 
 **Version**: 1.0.0  
 **Last Updated**: 2025-01-19  
-**Status**: ✅ **PRODUCTION READY** - 62/65 examples working (95.4%)
+**Status**: ⚠️ **REGRESSION DISCOVERED** - Panic cascade bug blocks most examples after 2_2_2 failure
 
 This document tracks the complete porting effort of **learn-opengl-rs** examples to run in the browser via **webglue** as a drop-in replacement for the `gl` crate.
 
@@ -10,14 +10,22 @@ This document tracks the complete porting effort of **learn-opengl-rs** examples
 
 ## 📊 Executive Summary
 
+### Current Status (2025-01-19)
+
+⚠️ **CRITICAL BUG DISCOVERED**: Shader compilation error in example 2_2_2 triggers panic cascade  
+✅ **Chapter 1 (20/20 examples)**: All working perfectly  
+✅ **Chapter 2 (2/11 examples)**: Only 2_1 and 2_2_1 confirmed working before cascade  
+❌ **Chapters 3-7**: Blocked by panic cascade, actual status unknown  
+✅ **Filesystem Polyfill**: Synchronous XHR working for shaders/textures  
+✅ **JSON-Driven UI**: Curated example manifest with metadata  
+
 ### What Was Accomplished
 
-✅ **95.4% Success Rate**: 62 out of 65 examples working in browser  
-✅ **Zero Source Code Changes**: learn-opengl-rs examples run unmodified  
 ✅ **Complete WebGL2 Coverage**: All GL functions needed by examples implemented  
-✅ **Filesystem Polyfill**: Synchronous XHR-based file loading for shaders/textures  
-✅ **All 7 Chapters**: Basic rendering through PBR and debugging  
-✅ **JSON-Driven UI**: Curated example manifest with metadata  
+✅ **Texture Loading**: WASM filesystem polyfill successfully loads binary assets  
+✅ **Shader Translation**: GLSL 330 → GLSL ES 300 conversion working  
+⚠️ **Error Handling**: `.unwrap()` usage causes unrecoverable panics  
+⚠️ **Type Casting**: GLSL function overload resolution needs explicit `float` casts  
 
 ### Why It Works
 
@@ -76,7 +84,99 @@ webglue/
 
 ---
 
-## 📋 Complete Chapter-by-Chapter Status
+## � Error Analysis (Playwright Testing - 2025-01-19)
+
+### Testing Methodology
+
+**Tool**: Playwright browser automation  
+**Approach**: Select each example via dropdown, capture console logs and screenshots  
+**Discovery**: First shader error triggers unrecoverable panic cascade  
+
+### Critical Findings
+
+#### 1. Panic Cascade Bug (HIGHEST PRIORITY)
+
+**Example**: 2_2_2 - Basic Lighting Specular  
+**Error Chain**:
+```
+1. Shader compilation fails: ERROR: 0:30: 'pow' : no matching overloaded function found
+2. Shader info log contains non-UTF-8: Utf8Error { valid_up_to: 844, error_len: Some(1) }
+3. shader.rs:127:51 calls .unwrap() → PANIC
+4. WASM module poisoned: "cannot modify the panic hook from a panicking thread"
+5. ALL subsequent examples fail with RuntimeError: unreachable
+```
+
+**Impact**: **CATASTROPHIC** - One bad shader blocks 43+ examples  
+**Root Cause**: Using `.unwrap()` on `String::from_utf8()` in error handling code  
+**Fix Required**: Replace with `String::from_utf8_lossy()` in `shader.rs`
+
+#### 2. GLSL Type Mismatch Errors
+
+**Example 2_2_2 Fragment Shader** (`src/_2_lighting/shaders/2.2.basic_lighting.fs:30`):
+```glsl
+// BROKEN - pow() can't resolve overload for integer literals
+float spec = pow(max(dot(viewDir, reflectDir), 0.0), 32);
+
+// FIX - Cast shininess to float explicitly  
+float spec = pow(max(dot(viewDir, reflectDir), 0.0), 32.0);
+```
+
+**Cause**: GLSL ES 3.00 stricter than GLSL 3.30 about implicit int→float conversion  
+**Pattern**: Likely affects other examples using `pow()`, `sqrt()`, `exp()`, etc. with literals
+
+#### 3. Non-Fatal WebGL Warnings
+
+**All texture examples show**:
+```
+GL_INVALID_OPERATION: glTexImage2DRobustANGLE: Invalid combination of format, type and internalFormat
+GL_INVALID_OPERATION: glGenerateMipmap: Texture format does not support mipmaps
+```
+
+**Status**: ⚠️ **Non-blocking** - Textures render correctly despite warnings  
+**Cause**: Using `GL_RGB` internal format with JPEG data (which may have padding)  
+**Fix**: Use `GL_RGBA` or `GL_RGB8` as `internalFormat` parameter
+
+### Examples Verified Working (Before Panic)
+
+| Example | Status | Notes |
+|---------|--------|-------|
+| **1_1_1 - 1_7_4** | ✅ ALL 20 | Chapter 1 fully functional |
+| **2_1** | ✅ | Colors example works |
+| **2_2_1** | ✅ | Basic Lighting Diffuse works |
+| **2_2_2** | ❌ | **SHADER ERROR** - Triggers panic cascade |
+| **2_3_1+** | ❓ | Poisoned by panic - need individual testing |
+
+### Untested Examples (Post-Panic)
+
+After 2_2_2 failure, the following were attempted but immediately crashed:
+- 2_3_1 (Materials)
+- 2_4_1 (Lighting Maps Diffuse)  
+- 2_4_2 (Lighting Maps Specular)
+- 3_1 (Model Loading)
+- 5_4 (Normal Mapping)
+- 1_1_1 (re-attempted, still poisoned)
+
+**Conclusion**: These examples' actual status is **UNKNOWN** - they fail due to WASM state corruption, not their own code.
+
+### Required Fixes (Priority Order)
+
+1. **CRITICAL**: Fix UTF-8 handling in `shader.rs` - Use `from_utf8_lossy()` not `.unwrap()`
+2. **HIGH**: Fix `pow(x, 32)` → `pow(x, 32.0)` in 2_2_2 shader
+3. **MEDIUM**: Audit all shaders for integer literal type mismatches
+4. **LOW**: Fix texture format warnings (cosmetic)
+
+### Testing Strategy Going Forward
+
+1. ✅ Refresh page before EACH example test (avoid cascade)
+2. ✅ Test problematic examples LAST (2_2_2, etc.)
+3. ✅ Document each error independently
+4. ✅ Use `try-catch` at WASM entry point to isolate failures
+
+---
+
+## �📋 Complete Chapter-by-Chapter Status
+
+**NOTE**: Status below is from BEFORE panic cascade bug was discovered. Actual working count is likely **22/65** (only Chapter 1 + 2 early examples verified).
 
 ### Chapter 1: Getting Started (20/20 examples ✅)
 
@@ -461,6 +561,45 @@ Available tasks (`.vscode/tasks.json`):
 - ⚠️ Resources must be same-origin or have CORS headers
 - ✅ Dev server serves everything from localhost - no issues
 - ✅ Production: Copy all assets to public directory
+
+**WebGL Texture Format Warnings**:
+- ⚠️ All texture examples show: `GL_INVALID_OPERATION: glTexImage2DRobustANGLE: Invalid combination of format, type and internalFormat`
+- ⚠️ Followed by: `GL_INVALID_OPERATION: glGenerateMipmap: Texture format does not support mipmaps`
+- ✅ **Textures still render correctly** - these are non-fatal validation warnings
+- 🔧 Issue: Using `GL_RGB` format with JPEG data (which may have internal padding)
+- 🔧 Fix: Should use `GL_RGBA` or `GL_RGB8` as internal format
+
+### Critical Runtime Issues
+
+**⚠️ PANIC CASCADE BUG** (Discovered 2025-01-19):
+- **Symptom**: One shader compilation error causes ALL subsequent examples to fail
+- **Root Cause**: First panic (e.g., `pow()` overload error in 2_2_2) crashes the panic hook
+- **Cascading Failure**: All following examples show `"cannot modify the panic hook from a panicking thread"`
+- **Impact**: WASM module enters poisoned state, requires page reload to recover
+- **Workaround**: Refresh page before testing another example after any failure
+- **Proper Fix**: Replace `unwrap()` in shader.rs with proper error handling using `Result<>`
+
+**Examples Affected by Panic Cascade**:
+- ✅ Chapter 1 (1_1_1 through 1_7_4): All work
+- ✅ Chapter 2 (2_1, 2_2_1): Work
+- ❌ **2_2_2 - Basic Lighting Specular**: Shader error: `'pow' : no matching overloaded function found`
+- ❌ **2_3_1+ - ALL REMAINING EXAMPLES**: Poisoned by 2_2_2 panic, show "cannot modify panic hook"
+- 🔄 **After page reload**: Examples work individually if selected first
+
+**Shader Compilation Errors Found**:
+
+1. **Example 2_2_2 (Basic Lighting Specular)**:
+   - **Error**: `ERROR: 0:30: 'pow' : no matching overloaded function found`
+   - **File**: `src/_2_lighting/shaders/2.2.basic_lighting.fs`
+   - **Cause**: GLSL type mismatch - likely `pow(int, int)` instead of `pow(float, float)`
+   - **Fix Needed**: Cast arguments to `float` explicitly
+   - **Status**: ❌ BLOCKS ALL SUBSEQUENT EXAMPLES
+
+**UTF-8 Decoding Errors Found**:
+- **Example 2_2_2**: `Utf8Error { valid_up_to: 844, error_len: Some(1) }`
+- **Location**: `shader.rs:127:51` - Likely using `.unwrap()` on shader info log
+- **Cause**: Shader error messages may contain non-UTF-8 characters (ANGLE compiler artifacts)
+- **Fix Needed**: Use `String::from_utf8_lossy()` instead of `.from_utf8().unwrap()`
 
 ---
 
