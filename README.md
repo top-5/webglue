@@ -228,25 +228,75 @@ WebGL2 instanced rendering provides massive performance gains for repeated geome
 
 **Speedup: 100-500x** for scenes with many similar objects 🚀
 
+## Repository Structure
+
+```
+webglue/
+├── src/                        # Core webglue library (GL shims, math, GLTF loader)
+├── shims/                      # Cargo [patch] shims for `gl` and `glfw` crates
+│   ├── gl/                     #   → re-exports webglue as `gl`
+│   └── glfw/                   #   → WASM-compatible GLFW shim
+├── external/
+│   ├── learn-opengl-rs/        # ⬦ Git submodule (see below)
+│   └── learn-opengl-wasm/      # Thin WASM adapter crate (in-repo)
+├── demo/                       # Vite + TypeScript frontend for the example gallery
+│   ├── www/                    #   HTML, shaders, static assets
+│   ├── tests/                  #   Playwright E2E tests
+│   └── pkg/                    #   → symlink to wasm-pack build output
+└── docs/                       # Porting notes and project docs
+```
+
+### External Dependencies
+
+#### `external/learn-opengl-rs` — Git Submodule
+
+A fork of [bwasty/learn-opengl-rs](https://github.com/bwasty/learn-opengl-rs) (the Rust port of [LearnOpenGL](https://learnopengl.com/) tutorials), refactored to use webglue instead of raw `gl`/`glfw` crates.
+
+| | |
+|---|---|
+| **Repo** | [top-5/learn-opengl-webglue](https://github.com/top-5/learn-opengl-webglue) |
+| **Branch** | `webglue-compat` |
+| **Type** | Git submodule (registered in `.gitmodules`) |
+| **Contents** | 55+ examples covering chapters 1–6: Getting Started, Lighting, Model Loading, Advanced OpenGL, Advanced Lighting, PBR |
+
+The submodule is cloned automatically with:
+```bash
+git clone --recurse-submodules https://github.com/top-5/webglue.git
+# Or if already cloned:
+git submodule update --init --recursive
+```
+
+#### `external/learn-opengl-wasm` — In-Repo Adapter Crate
+
+A tiny `cdylib` crate (3 files) that compiles the learn-opengl-rs examples to WASM for the browser demo. It:
+
+- Uses `[patch.crates-io]` to redirect `gl` → `shims/gl` (webglue) and `glfw` → `shims/glfw` (WASM shim)
+- References both `webglue` and `learn-opengl-rs` via relative `path = ` dependencies
+- Exports `list_examples()` and `run_example(canvas, id)` to JavaScript
+
+This is **not** a submodule — it lives directly in the webglue repo because it's tightly coupled to the local workspace layout.
+
 ## Demo & Examples
 
-The repository includes a comprehensive Vite-based demo application in `demo/`:
+The repository includes a Vite-based demo with an interactive gallery of all 55+ ported LearnOpenGL examples:
 
 ```bash
+# Prerequisites
+rustup target add wasm32-unknown-unknown
+cargo install wasm-pack
+
+# Build WASM examples
+wasm-pack build external/learn-opengl-wasm --target web --out-dir ../../demo/pkg
+
+# Start dev server
 cd demo
 npm install
 npm run dev
 ```
 
-**Live Demo**: Opens interactive showcase with multiple samples:
-- **Textured Sphere** - Earth texture mapping with UV coordinates
-- **Textured Cube** - 3D cube with image textures
-- **Colored Cube** - RGB vertex colors
-- **Instanced Rendering** - 1000+ objects in a single draw call
-- **GLTF Models** - Load and render 3D scenes (Box, FlightHelmet, Head)
-- **Primitives** - Sphere, cone geometry generation
-- **Matrix Transforms** - Rotation, translation, scaling
-- **Blend Modes** - BlendFunc and BlendFuncSeparate demos
+**Live Demo**: [https://top-5.github.io/webglue/](https://top-5.github.io/webglue/)
+
+Chapters covered: Getting Started (hello window, triangles, shaders, textures, transformations, coordinate systems, camera), Lighting (colors, basic lighting, materials, light casters, multiple lights), Model Loading (GLTF), Advanced OpenGL (depth/stencil testing, blending, framebuffers, cubemaps, instancing), Advanced Lighting (Blinn-Phong, gamma, normal mapping, HDR), PBR (lighting, textured).
 
 ## Building
 
@@ -293,15 +343,16 @@ codegen-units = 1
 
 ## Version Status
 
-| Dependency | Current | Latest | Notes |
-|------------|---------|--------|-------|
-| `glow` | 0.16 | 0.16.0 | ✅ Up to date |
-| `slab` | 0.4 | 0.4.11 | ✅ Up to date |
-| `gltf` | 1.4 | 1.4.1 | ⚠️ Consider updating |
-| `wasm-bindgen` | 0.2 | 0.2.104 | ⚠️ Consider updating |
-| `web-sys` | 0.3 | 0.3.81 | ⚠️ Consider updating |
-
-> Run `cargo update` to get latest compatible versions within semver ranges.
+| Dependency | Version | Purpose |
+|------------|---------|---------|
+| `glow` | 0.16 | OpenGL/WebGL2 bindings |
+| `slab` | 0.4 | Handle registry (u32 ↔ opaque handles) |
+| `gltf` | 1.4.1 | GLTF 2.0 model loading (optional) |
+| `image` | 0.25.6 | Texture image decoding (optional, with gltf) |
+| `base64` | 0.22.1 | Embedded texture decoding (optional, with gltf) |
+| `wasm-bindgen` | 0.2.104 | Rust↔JS FFI |
+| `web-sys` | 0.3.81 | Web API bindings |
+| `js-sys` | 0.3.81 | JavaScript primitives |
 
 ## License
 
@@ -313,7 +364,6 @@ Licensed under the Apache License, Version 2.0 ([LICENSE](LICENSE) or http://www
 
 Contributions welcome! Priority areas:
 
-- 🔧 Update to latest dependency versions (gltf 1.4.1, wasm-bindgen 0.2.104, etc.)
 - 📚 More WebGL2 functions (additional state management, queries)
 - 🧮 Extended math utilities (quaternions, frustum culling)
 - 📦 More GLTF features (animations, skinning)
@@ -322,8 +372,9 @@ Contributions welcome! Priority areas:
 
 ## Credits
 
-Built on top of excellent Rust crates:
-- [`glow`](https://github.com/grovesNL/glow) - OpenGL/WebGL bindings
-- [`gltf`](https://github.com/gltf-rs/gltf) - GLTF 2.0 loader
-- [`slab`](https://github.com/tokio-rs/slab) - Efficient handle registry
-- [`wasm-bindgen`](https://github.com/rustwasm/wasm-bindgen) - Rust/WASM/JS glue
+Built on top of:
+- [`glow`](https://github.com/grovesNL/glow) — OpenGL/WebGL bindings
+- [`gltf`](https://github.com/gltf-rs/gltf) — GLTF 2.0 loader
+- [`slab`](https://github.com/tokio-rs/slab) — Efficient handle registry
+- [`wasm-bindgen`](https://github.com/rustwasm/wasm-bindgen) — Rust/WASM/JS glue
+- [`bwasty/learn-opengl-rs`](https://github.com/bwasty/learn-opengl-rs) — Original Rust LearnOpenGL examples (forked as [learn-opengl-webglue](https://github.com/top-5/learn-opengl-webglue))
